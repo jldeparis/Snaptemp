@@ -1,0 +1,15 @@
+# SnapTempo 0.5.0
+
+Application de capture mobile en HTML et JavaScript : photos, selfies, GIF animés, retardateur, galerie d'effets après capture et retouche non destructive. Interface adaptative portrait/paysage. Traitements effectués sur l'appareil, sans transmission des captures au serveur.
+
+## Publication GitHub Pages
+
+Déposer le contenu de ce dossier à la racine de `main`. Dans GitHub, ouvrir **Settings → Pages**, sélectionner **Deploy from a branch**, `main`, `/(root)`, puis **Save**. L'adresse HTTPS est indiquée par GitHub après le déploiement. Le fichier `.nojekyll` désactive le traitement Jekyll. Vérifier la visibilité et les conditions du compte avant de publier : les sites Pages sont généralement publics.
+
+Ouvrir l'adresse HTTPS dans Chrome Android et autoriser la caméra. Aucune installation ni serveur applicatif requis. Les captures non enregistrées restent dans la session.
+
+## Tests
+
+`node tests/effects.test.cjs` et `node tests/editor.test.cjs`.
+
+La version d'origine est issue de la source du site SnapTempo, commit `aacf19ca2efe99dcd2b94e7c13653a083ccd0ac2`. La disposition et les traitements de capture sont conservés. Les tests de pixels et de retouche GIF sont automatisés. La validation GitHub Pages et la caméra réelle restent à réaliser après publication.
