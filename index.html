@@ -98,19 +98,38 @@
  .app .shutter{width:56px;height:56px}
 }
 
+
+/* Overlay the mode selector without reserving any space outside the camera. */
+.app .mode{position:absolute;z-index:2;bottom:4px;left:max(8px,env(safe-area-inset-left));right:max(8px,env(safe-area-inset-right));width:auto;max-width:310px;margin-inline:auto;gap:2px;padding:2px;border:1px solid #ffffff25;border-radius:22px;background:#101114b8;backdrop-filter:blur(8px)}
+.app .mode button{min-width:0;min-height:44px;padding:3px 4px;border-radius:19px;color:#f5f5f7;font-size:13px;font-weight:650}
+.app .mode button.active{background:var(--accent);color:var(--ink)}
+.app .bottom-overlay{bottom:58px;z-index:4}
+.app .placeholder{padding-bottom:56px;justify-content:safe center}
+@media (orientation:landscape){
+ .app{grid-template-areas:"view controls";grid-template-columns:minmax(0,1fr) calc(80px + env(safe-area-inset-right));grid-template-rows:minmax(0,1fr)}
+ .app header{position:absolute;top:max(4px,env(safe-area-inset-top));left:max(8px,env(safe-area-inset-left));right:4px;padding:0;gap:4px;pointer-events:none}
+ .app .brand{background:#101114b0;padding:5px 9px}
+ .app .top-overlay{right:52px}
+ .app .bottom-overlay{right:4px}
+ .app .mode{right:8px}
+ .app .controls{justify-content:safe center;padding:max(4px,env(safe-area-inset-top)) max(4px,env(safe-area-inset-right)) max(4px,env(safe-area-inset-bottom)) 4px}
+ .app .shutter-row{flex-direction:column;justify-content:center;gap:8px}
+ .app .gallery-button,.app .sound-button{min-width:44px}
+}
+
 </style>
 </head>
 <body>
 <main class="app">
-<header><div class="brand"><span class="brand-mark" aria-hidden="true"></span><span>Snap<span class="accent">Tempo</span></span></div><button id="openSettings" class="icon-button" aria-label="Réglages" title="Réglages">⚙</button></header>
 <section class="viewfinder" aria-label="Aperçu de la caméra">
+<header><div class="brand"><span class="brand-mark" aria-hidden="true"></span><span>Snap<span class="accent">Tempo</span></span></div><button id="openSettings" class="icon-button" aria-label="Réglages" title="Réglages">⚙</button></header>
 <video id="video" autoplay muted playsinline></video><canvas id="demoCanvas" width="640" height="480" hidden></canvas><div id="placeholder" class="placeholder"><div class="camera-symbol" aria-hidden="true"><i></i></div><button id="startCamera" class="primary">Activer la caméra</button><details class="other-options"><summary>Autres options</summary><div class="local-tools"><button id="diagnosticsButton">Diagnostic caméra</button><button id="demoButton">Mode démo</button><button id="importPhoto">Photo système</button><button id="importVideo">Vidéo vers GIF</button></div></details><p id="diagnostic" class="diagnostic" role="status" hidden></p><input id="filePhoto" type="file" accept="image/*" hidden><input id="fileVideo" type="file" accept="video/*" hidden></div>
 <div class="top-overlay"><button id="flipCamera" class="tag flip" disabled aria-label="Changer de caméra">⇄</button></div>
 <div id="countdown" class="countdown" aria-live="assertive" hidden></div><div id="recording" class="recording" hidden><span></span> GIF en cours <b id="progressText"></b></div><div id="flash" class="flash"></div>
+<div class="mode" role="group" aria-label="Mode de capture"><button data-mode="photo" class="active" aria-pressed="true">Photo</button><button data-mode="selfie" aria-pressed="false">Selfie</button><button data-mode="gif" aria-pressed="false">GIF animé</button></div>
 <div class="bottom-overlay"><span id="status" role="status" hidden></span><button id="cancel" class="tag" hidden>Annuler</button></div>
 </section>
 <section class="controls" aria-label="Commandes de capture">
-<div class="mode" role="group" aria-label="Mode de capture"><button data-mode="photo" class="active" aria-pressed="true">Photo</button><button data-mode="selfie" aria-pressed="false">Selfie</button><button data-mode="gif" aria-pressed="false">GIF animé</button></div>
 <div class="shutter-row"><button id="galleryButton" class="gallery-button" aria-label="Ouvrir les captures"><span id="thumbnail" class="thumbnail">▧</span><small>Galerie</small></button><button id="shutter" class="shutter" aria-label="Prendre une photo" disabled><span></span></button><button id="sound" class="sound-button" aria-pressed="true" aria-label="Son du retardateur"><span id="soundIcon">♪</span><small>Son</small></button></div>
 
 </section>
