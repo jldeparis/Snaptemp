@@ -1,0 +1,35 @@
+/* Verify the capture delay setting, persistence and countdown using the application code. */
+const assert=require('node:assert/strict'),fs=require('node:fs'),vm=require('node:vm');
+const html=fs.readFileSync(require('node:path').join(__dirname,'../index.html'),'utf8');
+const controls=html.match(/<section class="controls"[\s\S]*?<\/section>/)[0];
+const settings=html.match(/<dialog id="settings"[\s\S]*?<\/dialog>/)[0];
+assert.ok(!controls.includes('Retardateur')&&!controls.includes('captureDelay'));
+assert.match(settings,/<select id="captureDelay">/);
+assert.deepEqual([...settings.match(/<select id="captureDelay">([\s\S]*?)<\/select>/)[1].matchAll(/value="(\d+)"/g)].map(m=>Number(m[1])),[0,3,5,10]);
+const prefsCode=html.slice(html.indexOf('const prefs='),html.indexOf('function releaseCamera'));
+const takeCode=html.slice(html.indexOf('async function take(){'),html.indexOf('function cancel(){'));
+const handler=html.split('\n').find(l=>l.startsWith("for(const [id,key] of [['captureDelay','delay']"));
+function create(stored){
+  const elements=new Map(),numbers=[],captures=[];let clock=0,saved=JSON.stringify(stored);
+  const $=id=>{if(!elements.has(id)){const e={classList:{toggle(){}},setAttribute(){}};if(id==='countdown')Object.defineProperty(e,'textContent',{set:n=>numbers.push(n)});elements.set(id,e);}return elements.get(id);};
+  const ctx=vm.createContext({$,document:{querySelectorAll:()=>[]},localStorage:{getItem:()=>saved,setItem:(key,value)=>{assert.equal(key,'snaptempo-prefs');saved=value;}},performance:{now:()=>clock},setTimeout:(fn,ms)=>{clock+=ms;fn();},console,Blob,beep(){},flash(){},captureCanvas:()=>({width:1,height:1,toBlob:fn=>fn(new Blob(['photo']))}),draw:()=>({getImageData:()=>({data:new Uint8ClampedArray(4)})}),GifEncoder:class{addFrame(){}finish(){return new Blob(['gif']);}},addCapture:(blob,mode)=>captures.push({blob,mode})});
+  vm.runInContext(prefsCode+'\n'+takeCode+'\n'+handler+'\nrefresh();',ctx);
+  return {ctx,$,numbers,captures,stored:()=>JSON.parse(saved)};
+}
+(async()=>{
+  assert.equal(create({}).$('captureDelay').value,3);
+  assert.equal(create({delay:7}).$('captureDelay').value,3);
+  for(const mode of ['photo','selfie','gif'])for(const delay of [0,3,5,10]){
+    const a=create({mode,sound:false,delay:3,duration:2,fps:4});
+    a.$('captureDelay').onchange({target:{value:String(delay)}});
+    assert.equal(a.stored().delay,delay);
+    const b=create(a.stored());
+    assert.equal(b.$('captureDelay').value,delay);
+    vm.runInContext('busy=true;refresh()',b.ctx);assert.equal(b.$('captureDelay').disabled,true);
+    vm.runInContext('busy=false;demo=true;refresh()',b.ctx);assert.equal(b.$('captureDelay').disabled,false);
+    await vm.runInContext('take()',b.ctx);
+    assert.deepEqual(b.numbers,Array.from({length:delay},(_,i)=>delay-i));
+    assert.deepEqual(b.captures.map(x=>x.mode),[mode]);
+  }
+  console.log('PASS: delay configuration, persistence, invalid values and countdown in all 3 capture modes');
+})().catch(e=>{console.error(e);process.exitCode=1;});
