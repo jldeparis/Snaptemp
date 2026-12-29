@@ -123,6 +123,10 @@
 .app.capturing header,.app.capturing .top-overlay,.app.capturing .mode,.app.capturing .controls{visibility:hidden;pointer-events:none}
 .app.capturing .bottom-overlay{bottom:6px}
 
+/* Keep the category selector compact and the effect previews touch-friendly. */
+.edit-heading select{min-width:0;max-width:70%;padding:7px 9px;font-weight:650;font-size:13px}
+.adjustments select{max-width:60%;min-width:0}
+.edit-tile canvas{image-rendering:auto}
 </style>
 </head>
 <body>
@@ -143,7 +147,7 @@
 </main>
 <dialog id="settings"><div class="dialog-head"><h2>Réglages</h2><button data-close="settings" class="icon-button" aria-label="Fermer">×</button></div><label>Retardateur<select id="captureDelay"><option value="0">Sans délai</option><option value="3" selected>3 secondes</option><option value="5">5 secondes</option><option value="10">10 secondes</option></select></label><label>Durée du GIF<select id="gifDuration"><option value="2">2 secondes</option><option value="3" selected>3 secondes</option><option value="5">5 secondes</option></select></label><label>Images par seconde<select id="gifFps"><option value="4" selected>4 i/s</option><option value="6">6 i/s</option><option value="8">8 i/s</option></select></label><label>Taille maximale du GIF<select id="gifSize"><option value="240">240 px</option><option value="360" selected>360 px</option><option value="480">480 px</option></select></label><label class="check"><input type="checkbox" id="mirror" checked> Enregistrer les selfies en miroir</label><button id="stopCamera" class="secondary">Désactiver la caméra</button></dialog>
 <dialog id="gallery"><div class="dialog-head"><h2>Captures</h2><button data-close="gallery" class="icon-button" aria-label="Fermer">×</button></div><div id="captures" class="captures"></div></dialog>
-<dialog id="preview" class="editor"><div class="dialog-head"><h2 id="previewTitle">Retouche</h2><button data-close="preview" class="icon-button" aria-label="Fermer">×</button></div><img id="previewImage" alt="Aperçu de la capture"><div class="edit-section"><div class="edit-heading"><h3>Effets</h3><button id="randomEffect" class="subtle">Surprise</button></div><div id="effectGallery" class="edit-grid" role="group" aria-label="Galerie des effets"></div><details id="adjustments" class="adjustments"><summary>Ajuster l’effet</summary><label class="fx-row">Intensité<input id="effectAmount" type="range" min="0" max="100" value="75"><output id="effectValue">75 %</output></label><label class="fx-row">Texture<select id="effectTexture"></select></label><label class="fx-row">Intensité texture<input id="textureAmount" type="range" min="0" max="100" value="45"><output id="textureValue">45 %</output></label></details></div><p id="previewStatus" role="status" class="muted" hidden></p><div class="preview-actions"><button id="download" class="primary">Enregistrer</button><button id="share" class="secondary">Partager</button><button id="delete" class="danger">Supprimer</button></div></dialog>
+<dialog id="preview" class="editor"><div class="dialog-head"><h2 id="previewTitle">Retouche</h2><button data-close="preview" class="icon-button" aria-label="Fermer">×</button></div><img id="previewImage" alt="Aperçu de la capture"><div class="edit-section" id="editSection"><div class="edit-heading"><select id="effectCategory" aria-label="Catégorie d’effets"></select><button id="randomEffect" class="subtle">Surprise</button></div><div id="effectGallery" class="edit-grid" role="group" aria-label="Galerie des effets"></div><details id="adjustments" class="adjustments"><summary>Ajuster l’effet</summary><label class="fx-row">Intensité<input id="effectAmount" type="range" min="0" max="100" value="75"><output id="effectValue">75 %</output></label><label class="fx-row">Second effet<select id="secondLook"></select></label><label class="fx-row">Intensité second effet<input id="secondAmount" type="range" min="0" max="100" value="45"><output id="secondValue">45 %</output></label><label id="motionAdjust" class="fx-row" hidden>Intensité animation<input id="motionAmount" type="range" min="0" max="100" value="75"><output id="motionValue">75 %</output></label><label class="fx-row">Texture<select id="effectTexture"></select></label><label class="fx-row">Intensité texture<input id="textureAmount" type="range" min="0" max="100" value="45"><output id="textureValue">45 %</output></label></details></div><p id="previewStatus" role="status" class="muted" hidden></p><div class="preview-actions"><button id="download" class="primary">Enregistrer</button><button id="share" class="secondary">Partager</button><button id="delete" class="danger">Supprimer</button></div></dialog>
 <dialog id="diagnosticDialog"><div class="dialog-head"><h2>Diagnostic caméra</h2><button data-close="diagnosticDialog" class="icon-button" aria-label="Fermer">×</button></div><p id="diagnosticAdvice" class="muted"></p><pre id="diagnosticReport" style="white-space:pre-wrap;overflow-wrap:anywhere;line-height:1.55;font-size:13px;background:#101114;padding:12px;border-radius:10px"></pre><button id="copyDiagnostic" class="primary">Copier le diagnostic</button><p id="copyStatus" class="muted" role="status"></p></dialog><script src="effects.js"></script><script>/* A dependency-free GIF89a writer using a 256-color RGB332 palette. */
 (function(root){
   'use strict';
@@ -238,31 +242,109 @@ function cancel(){if(!busy)return;token++;$('countdown').hidden=true;$('recordin
 function renderGallery(){const container=$('captures');container.replaceChildren();$('thumbnail').replaceChildren();if(captures.length){const thumb=new Image();thumb.src=captures[0].url;thumb.alt='';$('thumbnail').append(thumb);}else{$('thumbnail').textContent='▧';const empty=document.createElement('p');empty.className='empty';empty.textContent='Aucune capture pour le moment.';container.append(empty);}
   for(const item of captures){const b=document.createElement('button');b.className='capture-card';const image=new Image();image.src=item.url;image.alt=item.mode==='gif'?'GIF animé':'Photo';const label=document.createElement('small');label.textContent=item.mode==='gif'?'GIF':item.mode==='selfie'?'Selfie':'Photo';b.append(image,label);b.addEventListener('click',()=>{$('gallery').close();showCapture(item);});container.append(b);}}
 // Keep original pixels and render edited copies only after capture.
-let editRevision=0,editSource=null,editReady=false,editConfig=SnapEffects.normalize();
+let editRevision=0,editSource=null,editReady=false,editConfig=SnapEffects.normalize(),thumbRaw=null,thumbTimer=0,thumbTiles=[];
+const THUMB_W=112,THUMB_H=84;
 const editMessage=message=>{$('previewStatus').textContent=message;$('previewStatus').hidden=!message;};
 function exportReady(ready){editReady=ready;$('download').disabled=!ready;$('share').disabled=!ready;}
 function shareAvailability(item){try{const file=new File([item.blob],item.name,{type:item.blob.type});$('share').hidden=!(navigator.share&&navigator.canShare?.({files:[file]}));}catch{$('share').hidden=true;}}
-function setSelection(){for(const b of $('effectGallery').children){const selected=b.dataset.look===editConfig.look;b.classList.toggle('active',selected);b.setAttribute('aria-pressed',String(selected));}$('effectAmount').value=editConfig.amount;$('effectValue').textContent=`${editConfig.amount} %`;$('effectTexture').value=editConfig.texture;$('textureAmount').value=editConfig.textureAmount;$('textureValue').textContent=`${editConfig.textureAmount} %`;}
+function setSelection(){
+  for(const b of $('effectGallery').children){
+    const selected=b.dataset.motion!==undefined?b.dataset.motion===editConfig.motion:b.dataset.look===editConfig.look;
+    b.classList.toggle('active',selected);b.setAttribute('aria-pressed',String(selected));
+  }
+  for(const [id,out,key] of [['effectAmount','effectValue','amount'],['secondAmount','secondValue','secondAmount'],['textureAmount','textureValue','textureAmount'],['motionAmount','motionValue','motionAmount']]){
+    $(id).value=editConfig[key];$(out).textContent=editConfig[key]+' %';
+  }
+  $('effectTexture').value=editConfig.texture;$('secondLook').value=editConfig.secondLook;$('motionAdjust').hidden=!current?.raw;
+}
 function loadOriginal(item){if(item.raw){const c=document.createElement('canvas');c.width=item.raw.width;c.height=item.raw.height;c.getContext('2d').putImageData(new ImageData(new Uint8ClampedArray(item.raw.frames[0]),c.width,c.height),0,0);return Promise.resolve(c);}return new Promise((resolve,reject)=>{const image=new Image(),url=URL.createObjectURL(item.originalBlob);image.onload=()=>{URL.revokeObjectURL(url);resolve(image);};image.onerror=()=>{URL.revokeObjectURL(url);reject(new Error('Cannot load capture'));};image.src=url;});}
-function drawThumb(canvas,config){const ctx=canvas.getContext('2d',{willReadFrequently:true}),w=editSource.naturalWidth||editSource.width,h=editSource.naturalHeight||editSource.height;canvas.width=144;canvas.height=108;const scale=Math.max(canvas.width/w,canvas.height/h),dw=w*scale,dh=h*scale;ctx.drawImage(editSource,(canvas.width-dw)/2,(canvas.height-dh)/2,dw,dh);SnapEffects.canvas(ctx,config,1000);}
-function renderEffectGallery(){const grid=$('effectGallery');grid.replaceChildren();if(!editSource)return;for(const [id,title] of Object.entries(SnapEffects.looks)){const btn=document.createElement('button');btn.className='edit-tile';btn.dataset.look=id;btn.setAttribute('aria-pressed','false');const thumb=document.createElement('canvas'),text=document.createElement('span');text.textContent=title;btn.append(thumb,text);drawThumb(thumb,SnapEffects.normalize({...editConfig,look:id,texture:id==='none'?'none':editConfig.texture}));btn.onclick=()=>selectEffect(id);grid.append(btn);}setSelection();}
-async function showCapture(item){const revision=++editRevision;current=item;editSource=null;editConfig=SnapEffects.normalize(item.config);$('effectGallery').replaceChildren();$('adjustments').open=false;$('previewImage').src=item.url;$('previewTitle').textContent=item.mode==='gif'?'GIF animé':'Retouche';shareAvailability(item);exportReady(true);editMessage('');if(!$('preview').open)$('preview').showModal();try{const image=await loadOriginal(item);if(revision!==editRevision||current!==item)return;editSource=image;renderEffectGallery();}catch{if(revision===editRevision)editMessage('Impossible de préparer la retouche. Le fichier original reste disponible.');}}
-function selectEffect(look){if(!current||!editSource)return;const resetTexture=look==='none'&&editConfig.texture!=='none';editConfig=SnapEffects.normalize(look==='none'?{look:'none',texture:'none'}:{...editConfig,look});if(resetTexture)renderEffectGallery();else setSelection();renderEdited();}
+function fitThumb(ctx,source){
+  const w=source.naturalWidth||source.width,h=source.naturalHeight||source.height,scale=Math.max(THUMB_W/w,THUMB_H/h),dw=w*scale,dh=h*scale;
+  ctx.clearRect(0,0,THUMB_W,THUMB_H);ctx.drawImage(source,(THUMB_W-dw)/2,(THUMB_H-dh)/2,dw,dh);
+}
+function makeThumbRaw(raw){
+  const source=document.createElement('canvas');source.width=raw.width;source.height=raw.height;
+  const src=source.getContext('2d'),target=document.createElement('canvas');target.width=THUMB_W;target.height=THUMB_H;
+  const dst=target.getContext('2d',{willReadFrequently:true}),frames=[];
+  for(const pixels of raw.frames){
+    src.putImageData(new ImageData(pixels,raw.width,raw.height),0,0);fitThumb(dst,source);
+    frames.push(dst.getImageData(0,0,THUMB_W,THUMB_H).data);
+  }
+  return {width:THUMB_W,height:THUMB_H,frames,delays:raw.delays};
+}
+function stopThumbs(){clearInterval(thumbTimer);thumbTimer=0;thumbTiles=[];}
+function drawThumb(canvas,config){const ctx=canvas.getContext('2d',{willReadFrequently:true});fitThumb(ctx,editSource);SnapEffects.canvas(ctx,config,1000);}
+function frameAt(plan,time){
+  const t=plan.duration?((time%plan.duration)+plan.duration)%plan.duration:0;
+  return plan.frames.find(e=>t<e.time+e.delay*10)||plan.frames[plan.frames.length-1];
+}
+function drawAnimatedThumb(tile,time){
+  if(!thumbRaw||!tile.plan.frames.length)return;
+  const entry=frameAt(tile.plan,time);if(tile.last===entry)return;tile.last=entry;
+  const pixels=SnapEffects.renderFrame(thumbRaw,entry,tile.config);
+  tile.ctx.putImageData(new ImageData(pixels,THUMB_W,THUMB_H),0,0);
+}
+function animateThumbs(){
+  if(!thumbRaw||!$('preview').open||document.hidden||!editReady)return;
+  const time=performance.now(),clip=$('editSection')?.getBoundingClientRect()||$('effectGallery').getBoundingClientRect(),gallery=$('effectGallery').getBoundingClientRect();
+  const top=Math.max(clip.top,gallery.top),bottom=Math.min(clip.bottom,gallery.bottom);
+  for(const tile of thumbTiles){const box=tile.canvas.getBoundingClientRect();if(box.bottom>top&&box.top<bottom)drawAnimatedThumb(tile,time);}
+}
+function initCategories(){
+  const select=$('effectCategory');select.replaceChildren();
+  for(const [id,group] of Object.entries(SnapEffects.groups)){
+    if(id==='motion'&&!current?.raw)continue;
+    const option=document.createElement('option');option.value=id;option.textContent=group.label;select.append(option);
+  }
+  select.value=current?.raw&&editConfig.motion!=='none'?'motion':Object.keys(SnapEffects.groups).find(id=>SnapEffects.groups[id].ids.includes(editConfig.look))||'colors';
+}
+function renderEffectGallery(){
+  stopThumbs();const grid=$('effectGallery');grid.replaceChildren();if(!editSource)return;
+  const category=$('effectCategory').value,isMotion=category==='motion'&&!!current?.raw;
+  const choices=isMotion?Object.entries(SnapEffects.motions):(SnapEffects.groups[category]||SnapEffects.groups.colors).ids.map(id=>[id,SnapEffects.looks[id]]);
+  for(const [id,title] of choices){
+    const btn=document.createElement('button');btn.className='edit-tile';btn.dataset[isMotion?'motion':'look']=id;btn.setAttribute('aria-pressed','false');
+    const thumb=document.createElement('canvas'),text=document.createElement('span');thumb.width=THUMB_W;thumb.height=THUMB_H;text.textContent=title;btn.append(thumb,text);
+    const config=SnapEffects.normalize(isMotion?{...editConfig,motion:id}:id==='none'?{}:{...editConfig,look:id});
+    if(thumbRaw){const tile={canvas:thumb,ctx:thumb.getContext('2d',{willReadFrequently:true}),config,plan:SnapEffects.framePlan(thumbRaw,config),last:null};thumbTiles.push(tile);drawAnimatedThumb(tile,0);}
+    else drawThumb(thumb,config);
+    btn.onclick=()=>isMotion?selectMotion(id):selectEffect(id);grid.append(btn);
+  }
+  setSelection();if(thumbRaw)thumbTimer=setInterval(animateThumbs,250);
+}
+async function showCapture(item){
+  const revision=++editRevision;stopThumbs();current=item;editSource=null;thumbRaw=null;editConfig=SnapEffects.normalize(item.config);initCategories();$('effectGallery').replaceChildren();$('adjustments').open=false;$('previewImage').src=item.url;$('previewTitle').textContent=item.mode==='gif'?'GIF animé':'Retouche';shareAvailability(item);exportReady(true);editMessage('');setSelection();if(!$('preview').open)$('preview').showModal();
+  try{const image=await loadOriginal(item);if(revision!==editRevision||current!==item)return;editSource=image;if(item.raw){try{thumbRaw=makeThumbRaw(item.raw);}catch{thumbRaw=null;}}renderEffectGallery();}
+  catch{if(revision===editRevision)editMessage('Impossible de préparer la retouche. Le fichier original reste disponible.');}
+}
+function selectEffect(look){
+  if(!current||!editSource)return;editConfig=SnapEffects.normalize(look==='none'?{}:{...editConfig,look});renderEffectGallery();renderEdited();
+}
+function selectMotion(motion){
+  if(!current?.raw||!editSource)return;editConfig=SnapEffects.normalize({...editConfig,motion});renderEffectGallery();renderEdited();
+}
 async function renderEdited(){
   if(!current||!editSource)return;const item=current,original=editSource,cfg=SnapEffects.normalize(editConfig),revision=++editRevision;const valid=()=>revision===editRevision&&current===item&&$('preview').open;exportReady(false);editMessage('');try{
     let blob=item.originalBlob;
     if(SnapEffects.active(cfg)){
-      if(item.raw){editMessage('Application de l’effet…');const raw=item.raw,encoder=new GifEncoder(raw.width,raw.height,raw.delays[0]);let time=0;for(let i=0;i<raw.frames.length;i++){if(!valid())return;const pixels=new Uint8ClampedArray(raw.frames[i]);SnapEffects.apply(pixels,raw.width,raw.height,cfg,time);encoder.addFrame(pixels,raw.delays[i]);time+=raw.delays[i]*10;await wait(0);}blob=encoder.finish();}
+      if(item.raw){editMessage('Application de l’effet…');const raw=item.raw,plan=SnapEffects.framePlan(raw,cfg),encoder=new GifEncoder(raw.width,raw.height,plan.frames[0].delay);for(const entry of plan.frames){if(!valid())return;encoder.addFrame(SnapEffects.renderFrame(raw,entry,cfg),entry.delay);await wait(0);}blob=encoder.finish();}
       else{await wait(0);if(!valid())return;const canvas=document.createElement('canvas');canvas.width=original.naturalWidth||original.width;canvas.height=original.naturalHeight||original.height;const ctx=canvas.getContext('2d',{willReadFrequently:true});ctx.drawImage(original,0,0);SnapEffects.canvas(ctx,cfg,1000);blob=await new Promise(r=>canvas.toBlob(r,'image/jpeg',.94));if(!blob)throw new Error('Encoding failed');}
     }
     if(!valid())return;const url=URL.createObjectURL(blob),old=item.url;item.blob=blob;item.url=url;item.config=cfg;$('previewImage').src=url;URL.revokeObjectURL(old);renderGallery();shareAvailability(item);exportReady(true);editMessage('');
   }catch{if(valid()){editConfig=SnapEffects.normalize(item.config);setSelection();exportReady(true);editMessage('Effet indisponible. Le rendu précédent est conservé.');}}
 }
 for(const [id,title] of Object.entries(SnapEffects.textures)){const option=document.createElement('option');option.value=id;option.textContent=title;$('effectTexture').append(option);}
-for(const [id,out,key] of [['effectAmount','effectValue','amount'],['textureAmount','textureValue','textureAmount']]){$(id).oninput=e=>$(out).textContent=e.target.value+' %';$(id).onchange=e=>{editConfig=SnapEffects.normalize({...editConfig,[key]:Number(e.target.value)});renderEffectGallery();renderEdited();};}
+for(const [id,group] of Object.entries(SnapEffects.groups)){if(id==='motion')continue;const options=document.createElement('optgroup');options.label=group.label;for(const look of group.ids){if(look==='none'&&id!=='colors')continue;const o=document.createElement('option');o.value=look;o.textContent=look==='none'?'Aucun':SnapEffects.looks[look];options.append(o);}$('secondLook').append(options);}
+$('effectCategory').onchange=renderEffectGallery;
+$('secondLook').onchange=e=>{if(!editSource)return;editConfig=SnapEffects.normalize({...editConfig,secondLook:e.target.value});renderEffectGallery();renderEdited();};
+for(const [id,out,key] of [['effectAmount','effectValue','amount'],['secondAmount','secondValue','secondAmount'],['textureAmount','textureValue','textureAmount'],['motionAmount','motionValue','motionAmount']]){$(id).oninput=e=>$(out).textContent=e.target.value+' %';$(id).onchange=e=>{editConfig=SnapEffects.normalize({...editConfig,[key]:Number(e.target.value)});renderEffectGallery();renderEdited();};}
 $('effectTexture').onchange=e=>{editConfig=SnapEffects.normalize({...editConfig,texture:e.target.value});renderEffectGallery();renderEdited();};
-$('randomEffect').onclick=()=>{const looks=Object.keys(SnapEffects.looks).filter(v=>v!=='none'&&v!==editConfig.look);selectEffect(looks[Math.floor(Math.random()*looks.length)]);};
-$('preview').addEventListener('close',()=>{if($('preview').open)return;editRevision++;editSource=null;current=null;exportReady(false);$('previewImage').removeAttribute('src');});
+$('randomEffect').onclick=()=>{
+  const category=$('effectCategory').value;
+  if(category==='motion'&&current?.raw){const choices=Object.keys(SnapEffects.motions).filter(v=>v!=='none'&&v!==editConfig.motion);selectMotion(choices[Math.floor(Math.random()*choices.length)]);}
+  else{const choices=(SnapEffects.groups[category]||SnapEffects.groups.colors).ids.filter(v=>v!=='none'&&v!==editConfig.look);selectEffect(choices[Math.floor(Math.random()*choices.length)]);}
+};
+$('preview').addEventListener('close',()=>{if($('preview').open)return;editRevision++;stopThumbs();editSource=null;thumbRaw=null;current=null;exportReady(false);$('previewImage').removeAttribute('src');});
 $('startCamera').onclick=()=>openCamera(prefs.mode==='selfie'?'user':facing);
 $('flipCamera').onclick=async()=>{const target=facing==='user'?'environment':'user';if(prefs.mode!=='gif'){prefs.mode=target==='user'?'selfie':'photo';savePrefs();}await openCamera(target);};
 document.querySelectorAll('[data-mode]').forEach(b=>b.onclick=async()=>{const mode=b.dataset.mode;prefs.mode=mode;savePrefs();refresh();const target=mode==='selfie'?'user':mode==='photo'?'environment':facing;if(stream&&target!==facing)await openCamera(target);});
