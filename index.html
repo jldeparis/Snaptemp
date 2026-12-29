@@ -140,14 +140,26 @@
 .subject-panel .muted{margin:3px 0}
 @media(max-height:700px){.editor #subjectGuide{height:30dvh}}
 @media(orientation:landscape){.editor #subjectGuide{grid-area:image;width:100%;height:100%;min-height:0;align-self:stretch}}
+/* Reference overlay is separate from captured media. */
+#referenceCanvas{position:absolute;z-index:1;pointer-events:none;max-width:none;max-height:none;object-fit:fill;transform:none}
+.app .top-overlay .ref-toggle{margin-right:0;min-width:44px;min-height:44px;padding:0 8px}
+.app .top-overlay .ref-toggle.active{border-color:var(--accent);color:var(--accent)}
+.reference-settings{border:1px solid var(--line);border-radius:12px;padding:10px;margin:12px 0}
+.reference-settings summary{cursor:pointer;font-weight:600;padding:4px 0}
+.reference-settings[open] summary{margin-bottom:10px}
+.reference-settings button{width:100%}
+.reference-settings label{margin:10px 0}
+.reference-settings .reference-range{display:grid;grid-template-columns:1fr auto;gap:6px 12px}.reference-settings input[type=range]{grid-column:1/-1;width:100%;accent-color:var(--accent)}
+.reference-settings output{color:var(--muted);font-size:12px}
+#referenceStatus{font-size:12px;color:var(--muted);margin:8px 0 0}
 </style>
 </head>
 <body>
 <main class="app" id="captureApp">
-<section class="viewfinder" aria-label="Aperçu de la caméra">
+<section class="viewfinder" id="cameraView" aria-label="Aperçu de la caméra">
 <header><div class="brand"><span class="brand-mark" aria-hidden="true"></span><span>Snap<span class="accent">Tempo</span></span></div><button id="openSettings" class="icon-button" aria-label="Réglages" title="Réglages">⚙</button></header>
-<video id="video" autoplay muted playsinline></video><canvas id="demoCanvas" width="640" height="480" hidden></canvas><div id="placeholder" class="placeholder"><div class="camera-symbol" aria-hidden="true"><i></i></div><button id="startCamera" class="primary">Activer la caméra</button><details class="other-options"><summary>Autres options</summary><div class="local-tools"><button id="diagnosticsButton">Diagnostic caméra</button><button id="demoButton">Mode démo</button><button id="importPhoto">Photo système</button><button id="importVideo">Vidéo vers GIF</button></div></details><p id="diagnostic" class="diagnostic" role="status" hidden></p><input id="filePhoto" type="file" accept="image/*" hidden><input id="fileVideo" type="file" accept="video/*" hidden></div>
-<div class="top-overlay"><button id="flipCamera" class="tag flip" disabled aria-label="Changer de caméra">⇄</button></div>
+<video id="video" autoplay muted playsinline></video><canvas id="demoCanvas" width="640" height="480" hidden></canvas><canvas id="referenceCanvas" aria-hidden="true" hidden></canvas><div id="placeholder" class="placeholder"><div class="camera-symbol" aria-hidden="true"><i></i></div><button id="startCamera" class="primary">Activer la caméra</button><details class="other-options"><summary>Autres options</summary><div class="local-tools"><button id="diagnosticsButton">Diagnostic caméra</button><button id="demoButton">Mode démo</button><button id="importPhoto">Photo système</button><button id="importVideo">Vidéo vers GIF</button></div></details><p id="diagnostic" class="diagnostic" role="status" hidden></p><input id="filePhoto" type="file" accept="image/*" hidden><input id="fileVideo" type="file" accept="video/*" hidden></div>
+<div class="top-overlay"><button id="referenceToggle" class="tag ref-toggle" hidden aria-pressed="true" aria-label="Masquer la référence">Réf.</button><button id="flipCamera" class="tag flip" disabled aria-label="Changer de caméra">⇄</button></div>
 <div id="countdown" class="countdown" aria-live="assertive" hidden></div><div id="recording" class="recording" hidden><span></span> GIF en cours <b id="progressText"></b></div><div id="flash" class="flash"></div>
 <div class="mode" role="group" aria-label="Mode de capture"><button data-mode="photo" class="active" aria-pressed="true">Photo</button><button data-mode="selfie" aria-pressed="false">Selfie</button><button data-mode="gif" aria-pressed="false">GIF animé</button></div>
 <div class="bottom-overlay"><span id="status" role="status" hidden></span><button id="cancel" class="tag" hidden>Annuler</button></div>
@@ -158,7 +170,7 @@
 </section>
 
 </main>
-<dialog id="settings"><div class="dialog-head"><h2>Réglages</h2><button data-close="settings" class="icon-button" aria-label="Fermer">×</button></div><label>Retardateur<select id="captureDelay"><option value="0">Sans délai</option><option value="3" selected>3 secondes</option><option value="5">5 secondes</option><option value="10">10 secondes</option></select></label><label>Durée du GIF<select id="gifDuration"><option value="2">2 secondes</option><option value="3" selected>3 secondes</option><option value="5">5 secondes</option></select></label><label>Images par seconde<select id="gifFps"><option value="4" selected>4 i/s</option><option value="6">6 i/s</option><option value="8">8 i/s</option></select></label><label>Taille maximale du GIF<select id="gifSize"><option value="240">240 px</option><option value="360" selected>360 px</option><option value="480">480 px</option></select></label><label class="check"><input type="checkbox" id="mirror" checked> Enregistrer les selfies en miroir</label><button id="stopCamera" class="secondary">Désactiver la caméra</button><a href="karateoke/" class="secondary" style="display:block;text-align:center;color:inherit;text-decoration:none;margin-top:12px">Karateoke</a></dialog>
+<dialog id="settings"><div class="dialog-head"><h2>Réglages</h2><button data-close="settings" class="icon-button" aria-label="Fermer">×</button></div><label>Retardateur<select id="captureDelay"><option value="0">Sans délai</option><option value="3" selected>3 secondes</option><option value="5">5 secondes</option><option value="10">10 secondes</option></select></label><label>Durée du GIF<select id="gifDuration"><option value="2">2 secondes</option><option value="3" selected>3 secondes</option><option value="5">5 secondes</option></select></label><label>Images par seconde<select id="gifFps"><option value="4" selected>4 i/s</option><option value="6">6 i/s</option><option value="8">8 i/s</option></select></label><label>Taille maximale du GIF<select id="gifSize"><option value="240">240 px</option><option value="360" selected>360 px</option><option value="480">480 px</option></select></label><label class="check"><input type="checkbox" id="mirror" checked> Enregistrer les selfies en miroir</label><details class="reference-settings"><summary>Photo de référence</summary><button id="loadReference" class="secondary">Charger une photo</button><input id="referenceFile" type="file" accept="image/*" hidden><div id="referenceOptions" hidden><label class="check"><input type="checkbox" id="referenceVisible" checked> Afficher les contours</label><label class="reference-range">Opacité <output id="referenceOpacityValue">50 %</output><input type="range" id="referenceOpacity" min="0" max="100" value="50"></label><label class="reference-range">Seuil des contours <output id="referenceThresholdValue">35 %</output><input type="range" id="referenceThreshold" min="0" max="100" value="35"></label><label>Couleur<select id="referenceColor"><option value="#d9fb76">Vert clair</option><option value="#ffffff">Blanc</option><option value="#00e5ff">Cyan</option><option value="#000000">Noir</option></select></label><button id="removeReference" class="secondary">Retirer la référence</button></div><p id="referenceStatus" role="status" hidden></p></details><button id="stopCamera" class="secondary">Désactiver la caméra</button><a href="karateoke/" class="secondary" style="display:block;text-align:center;color:inherit;text-decoration:none;margin-top:12px">Karateoke</a></dialog>
 <dialog id="gallery"><div class="dialog-head"><h2>Captures</h2><button data-close="gallery" class="icon-button" aria-label="Fermer">×</button></div><div id="captures" class="captures"></div></dialog>
 <dialog id="preview" class="editor"><div class="dialog-head"><h2 id="previewTitle">Retouche</h2><button data-close="preview" class="icon-button" aria-label="Fermer">×</button></div><img id="previewImage" alt="Aperçu de la capture"><canvas id="subjectGuide" aria-label="Marquer le sujet et le fond sur la photo" hidden></canvas><div class="edit-section" id="editSection"><div class="edit-heading"><select id="effectCategory" aria-label="Catégorie d’effets"></select><button id="randomEffect" class="subtle">Surprise</button></div><div id="effectGallery" class="edit-grid" role="group" aria-label="Galerie des effets"></div><div id="subjectPanel" class="subject-panel" hidden>
 <label>Fond<select id="subjectStyle"></select></label>
@@ -167,7 +179,7 @@
 <div id="subjectTools" hidden><p id="subjectHint" class="muted" role="status">Marquez le sujet, puis le fond si nécessaire.</p><button id="autoSubject" class="secondary">Proposition automatique</button><div class="subject-actions"><button id="markForeground" class="secondary active" aria-pressed="true">Sujet</button><button id="markBackground" class="secondary" aria-pressed="false">Fond</button><button id="clearSubject" class="secondary">Effacer</button></div></div>
 <button id="toggleSubjectGuide" class="primary">Délimiter le sujet</button>
 </div><details id="adjustments" class="adjustments"><summary>Ajuster l’effet</summary><label class="fx-row">Intensité<input id="effectAmount" type="range" min="0" max="100" value="75"><output id="effectValue">75 %</output></label><label class="fx-row">Second effet<select id="secondLook"></select></label><label class="fx-row">Intensité second effet<input id="secondAmount" type="range" min="0" max="100" value="45"><output id="secondValue">45 %</output></label><label id="motionAdjust" class="fx-row" hidden>Intensité animation<input id="motionAmount" type="range" min="0" max="100" value="75"><output id="motionValue">75 %</output></label><label class="fx-row">Texture<select id="effectTexture"></select></label><label class="fx-row">Intensité texture<input id="textureAmount" type="range" min="0" max="100" value="45"><output id="textureValue">45 %</output></label></details></div><p id="previewStatus" role="status" class="muted" hidden></p><div class="preview-actions"><button id="download" class="primary">Enregistrer</button><button id="share" class="secondary">Partager</button><button id="delete" class="danger">Supprimer</button></div></dialog>
-<dialog id="diagnosticDialog"><div class="dialog-head"><h2>Diagnostic caméra</h2><button data-close="diagnosticDialog" class="icon-button" aria-label="Fermer">×</button></div><p id="diagnosticAdvice" class="muted"></p><pre id="diagnosticReport" style="white-space:pre-wrap;overflow-wrap:anywhere;line-height:1.55;font-size:13px;background:#101114;padding:12px;border-radius:10px"></pre><button id="copyDiagnostic" class="primary">Copier le diagnostic</button><p id="copyStatus" class="muted" role="status"></p></dialog><script src="effects.js?v=0.8.0"></script><script src="subject.js?v=0.8.0"></script><script>/* A dependency-free GIF89a writer using a 256-color RGB332 palette. */
+<dialog id="diagnosticDialog"><div class="dialog-head"><h2>Diagnostic caméra</h2><button data-close="diagnosticDialog" class="icon-button" aria-label="Fermer">×</button></div><p id="diagnosticAdvice" class="muted"></p><pre id="diagnosticReport" style="white-space:pre-wrap;overflow-wrap:anywhere;line-height:1.55;font-size:13px;background:#101114;padding:12px;border-radius:10px"></pre><button id="copyDiagnostic" class="primary">Copier le diagnostic</button><p id="copyStatus" class="muted" role="status"></p></dialog><script src="effects.js?v=0.8.0"></script><script src="subject.js?v=0.8.0"></script><script src="reference.js?v=0.10.0"></script><script>/* A dependency-free GIF89a writer using a 256-color RGB332 palette. */
 (function(root){
   'use strict';
   class GifEncoder {
@@ -220,8 +232,9 @@ function refresh(){
   $('sound').setAttribute('aria-pressed',prefs.sound);$('soundIcon').textContent=prefs.sound?'♪':'×';
   $('captureDelay').value=prefs.delay;$('captureDelay').disabled=busy||starting;
   $('gifDuration').value=prefs.duration;$('gifFps').value=prefs.fps;$('gifSize').value=prefs.size;$('mirror').checked=prefs.mirror;
+  updateReferenceOverlay();
 }
-function releaseCamera(){demo=false;cancelAnimationFrame(raf);demoCanvas.hidden=true;if(stream)stream.getTracks().forEach(t=>t.stop());stream=null;video.srcObject=null;video.classList.remove('active');$('placeholder').hidden=false;}
+function releaseCamera(){demo=false;cancelAnimationFrame(raf);demoCanvas.hidden=true;if(stream)stream.getTracks().forEach(t=>t.stop());stream=null;video.srcObject=null;video.classList.remove('active');$('placeholder').hidden=false;updateReferenceOverlay();}
 async function openCamera(target){
   if(starting||busy)return;starting=true;lastCameraError=null;refresh();releaseCamera();status('Ouverture de la caméra…');
   try{
@@ -522,6 +535,68 @@ async function openDiagnostics(){
 $('diagnosticsButton').onclick=openDiagnostics;
 $('copyDiagnostic').onclick=async()=>{try{await navigator.clipboard.writeText($('diagnosticReport').textContent);$('copyStatus').textContent='Diagnostic copié.';}catch{$('copyStatus').textContent='Sélectionnez le texte et copiez-le, ou envoyez une capture d’écran.';}};
 if(!window.isSecureContext||!navigator.mediaDevices?.getUserMedia){$('diagnostic').hidden=false;$('diagnostic').textContent='Ouvrez cette page directement dans Chrome pour accéder à la caméra.';}
+// Reference images stay in memory; only the contour settings are persisted.
+const refPrefs={opacity:50,threshold:35,color:'#d9fb76'};
+try{const stored=JSON.parse(localStorage.getItem('snaptempo-reference-prefs')||'{}');
+for(const k of ['opacity','threshold'])if(Number.isFinite(stored[k]))refPrefs[k]=Math.max(0,Math.min(100,stored[k]));
+if(['#d9fb76','#ffffff','#00e5ff','#000000'].includes(stored.color))refPrefs.color=stored.color;}catch{}
+let reference=null,referenceVisible=true,referenceLoadId=0;
+function saveReferencePrefs(){try{localStorage.setItem('snaptempo-reference-prefs',JSON.stringify(refPrefs));}catch{}}
+function referenceStatus(message){$('referenceStatus').textContent=message;$('referenceStatus').hidden=!message;}
+function updateReferenceOverlay(){
+  const canvas=$('referenceCanvas'),toggle=$('referenceToggle'),view=$('cameraView');
+  const w=demo?demoCanvas.width:video.videoWidth,h=demo?demoCanvas.height:video.videoHeight;
+  const active=!!reference&&hasSource()&&!!w&&!!h;
+  toggle.hidden=!active;toggle.classList.toggle('active',referenceVisible);toggle.setAttribute('aria-pressed',String(referenceVisible));toggle.setAttribute('aria-label',referenceVisible?'Masquer la référence':'Afficher la référence');
+  $('referenceVisible').checked=referenceVisible;
+  canvas.hidden=!active||!referenceVisible;
+  if(canvas.hidden)return;
+  const frame=SnapReference.fitRect(view.clientWidth,view.clientHeight,w,h),fit=SnapReference.fitRect(frame.width,frame.height,reference.width,reference.height);
+  const px=v=>Math.round(v*1000)/1000+'px';
+  Object.assign(canvas.style,{left:px(frame.x+fit.x),top:px(frame.y+fit.y),width:px(fit.width),height:px(fit.height),opacity:String(refPrefs.opacity/100)});
+}
+function renderReferenceContours(){
+  if(!reference)return;
+  const canvas=$('referenceCanvas'),{width,height,edges}=reference;
+  canvas.width=width;canvas.height=height;
+  const result=SnapReference.render(edges,width,height,refPrefs.threshold,refPrefs.color),ctx=canvas.getContext('2d'),pixels=ctx.createImageData(width,height);
+  pixels.data.set(result.data);ctx.putImageData(pixels,0,0);
+  referenceStatus(result.count?'Référence chargée':'Aucun contour détecté : réduisez le seuil.');
+  updateReferenceOverlay();
+}
+async function loadReferenceFile(file){
+  if(!file)return;
+  const id=++referenceLoadId;referenceStatus('Extraction des contours…');
+  const url=URL.createObjectURL(file);
+  try{
+    const img=new Image();img.src=url;await img.decode();
+    if(id!==referenceLoadId)return;
+    const scale=Math.min(1,1024/Math.max(img.naturalWidth,img.naturalHeight));
+    const canvas=document.createElement('canvas');canvas.width=Math.max(1,Math.round(img.naturalWidth*scale));canvas.height=Math.max(1,Math.round(img.naturalHeight*scale));
+    const ctx=canvas.getContext('2d',{willReadFrequently:true});ctx.drawImage(img,0,0,canvas.width,canvas.height);
+    const edges=SnapReference.detect(ctx.getImageData(0,0,canvas.width,canvas.height).data,canvas.width,canvas.height);
+    reference={width:canvas.width,height:canvas.height,edges};referenceVisible=true;$('referenceOptions').hidden=false;renderReferenceContours();
+  }catch{if(id===referenceLoadId)referenceStatus('Image non compatible ou illisible.');}
+  finally{URL.revokeObjectURL(url);}
+}
+function removeReference(){
+  referenceLoadId++;reference=null;$('referenceOptions').hidden=true;$('referenceCanvas').width=1;$('referenceCanvas').height=1;referenceStatus('');updateReferenceOverlay();
+}
+function setReferenceVisible(visible){referenceVisible=visible;updateReferenceOverlay();}
+$('loadReference').onclick=()=>$('referenceFile').click();
+$('referenceFile').onchange=e=>{const file=e.target.files[0];e.target.value='';loadReferenceFile(file);};
+$('removeReference').onclick=removeReference;
+$('referenceToggle').onclick=()=>setReferenceVisible(!referenceVisible);
+$('referenceVisible').onchange=e=>setReferenceVisible(e.target.checked);
+for(const [id,key] of [['referenceOpacity','opacity'],['referenceThreshold','threshold']]){
+  $(id).value=refPrefs[key];$(id+'Value').textContent=refPrefs[key]+' %';
+  $(id).oninput=e=>{refPrefs[key]=Number(e.target.value);$(id+'Value').textContent=refPrefs[key]+' %';if(key==='opacity')updateReferenceOverlay();};
+  $(id).onchange=e=>{refPrefs[key]=Number(e.target.value);$(id+'Value').textContent=refPrefs[key]+' %';saveReferencePrefs();if(key==='threshold')renderReferenceContours();else updateReferenceOverlay();};
+}
+$('referenceColor').value=refPrefs.color;
+$('referenceColor').onchange=e=>{refPrefs.color=e.target.value;saveReferencePrefs();renderReferenceContours();};
+window.addEventListener('resize',updateReferenceOverlay);video.addEventListener('resize',updateReferenceOverlay);
+if(typeof ResizeObserver!=='undefined')new ResizeObserver(updateReferenceOverlay).observe($('cameraView'));
 refresh();renderGallery();
 
 </script></body></html>

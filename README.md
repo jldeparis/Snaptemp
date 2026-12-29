@@ -1,4 +1,4 @@
-# SnapTempo 0.9.0
+# SnapTempo 0.10.0
 
 Application de capture mobile en HTML et JavaScript : photos, selfies, GIF animés, retardateur, galerie d'effets après capture et retouche non destructive. Interface adaptative portrait/paysage. Traitements effectués sur l'appareil, sans transmission des captures au serveur.
 
@@ -50,3 +50,9 @@ La qualification comprend l'encodage d'un vrai GIF boomerang avec fonds recompos
 ## Nouveauté 0.9.0 — Karateoke
 
 La page vitrine [Karateoke](karateoke/) présente le concept karaté et karaoké. Un accès est ajouté dans les réglages de SnapTempo, sans occuper la zone de capture. La préparation de session est locale, sans réservation ni envoi de données. Les informations pratiques et les coordonnées réelles restent à renseigner.
+
+## Nouveauté 0.10.0 — Photo de référence
+
+Dans **Réglages → Photo de référence**, charger une image du téléphone. Les contours forts sont extraits localement (lissage gaussien, gradient de Sobel, suppression des non-maxima) et affichés sur un fond entièrement transparent au-dessus de la caméra. Opacité initiale : 50 %, ajustable de 0 à 100 %. Le seuil règle la sélection des contours ; quatre couleurs sont disponibles.
+
+Le bouton **Réf.** permet de masquer ou réafficher le calque sans perdre la référence. L'image est ajustée au cadre visible de la caméra sans déformation, en portrait et en paysage. Le calque guide le cadrage mais n'est jamais inclus dans les médias capturés (photo, selfie ou GIF). L'image reste uniquement en mémoire dans la session ; les réglages numériques et la couleur sont mémorisés localement. Pas de transmission ni de modèle externe. La détection repose sur le contraste, pas sur la reconnaissance du sujet.
