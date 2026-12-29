@@ -118,10 +118,15 @@
  .app .gallery-button,.app .sound-button{min-width:44px}
 }
 
+
+/* Hide inactive controls without changing the camera framing during capture. */
+.app.capturing header,.app.capturing .top-overlay,.app.capturing .mode,.app.capturing .controls{visibility:hidden;pointer-events:none}
+.app.capturing .bottom-overlay{bottom:6px}
+
 </style>
 </head>
 <body>
-<main class="app">
+<main class="app" id="captureApp">
 <section class="viewfinder" aria-label="Aperçu de la caméra">
 <header><div class="brand"><span class="brand-mark" aria-hidden="true"></span><span>Snap<span class="accent">Tempo</span></span></div><button id="openSettings" class="icon-button" aria-label="Réglages" title="Réglages">⚙</button></header>
 <video id="video" autoplay muted playsinline></video><canvas id="demoCanvas" width="640" height="480" hidden></canvas><div id="placeholder" class="placeholder"><div class="camera-symbol" aria-hidden="true"><i></i></div><button id="startCamera" class="primary">Activer la caméra</button><details class="other-options"><summary>Autres options</summary><div class="local-tools"><button id="diagnosticsButton">Diagnostic caméra</button><button id="demoButton">Mode démo</button><button id="importPhoto">Photo système</button><button id="importVideo">Vidéo vers GIF</button></div></details><p id="diagnostic" class="diagnostic" role="status" hidden></p><input id="filePhoto" type="file" accept="image/*" hidden><input id="fileVideo" type="file" accept="video/*" hidden></div>
@@ -185,6 +190,7 @@ const wait=ms=>new Promise(resolve=>setTimeout(resolve,ms));
 function status(message){$('status').textContent=message;$('status').hidden=['Prêt','Caméra inactive','Capture réalisée','Retardateur','Enregistrement','Démo · caméra simulée','GIF converti','Photo système importée'].includes(message)||!message;}
 function savePrefs(){try{localStorage.setItem('snaptempo-prefs',JSON.stringify(prefs));}catch{}}
 function refresh(){
+  $('captureApp').classList.toggle('capturing',busy);
   document.querySelectorAll('[data-mode]').forEach(b=>{const selected=b.dataset.mode===prefs.mode;b.classList.toggle('active',selected);b.setAttribute('aria-pressed',selected);b.disabled=busy||starting;});
   $('shutter').disabled=!hasSource()||busy||starting;$('shutter').classList.toggle('gif',prefs.mode==='gif');$('shutter').setAttribute('aria-label',prefs.mode==='gif'?'Enregistrer un GIF':'Prendre une photo');
   $('flipCamera').disabled=!stream||busy||starting;$('startCamera').disabled=starting;$('openSettings').disabled=busy||starting;$('galleryButton').disabled=busy;$('cancel').hidden=!busy;
