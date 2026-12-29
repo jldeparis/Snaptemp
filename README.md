@@ -1,4 +1,4 @@
-# SnapTempo 0.6.0
+# SnapTempo 0.7.0
 
 Application de capture mobile en HTML et JavaScript : photos, selfies, GIF animés, retardateur, galerie d'effets après capture et retouche non destructive. Interface adaptative portrait/paysage. Traitements effectués sur l'appareil, sans transmission des captures au serveur.
 
@@ -10,7 +10,7 @@ Ouvrir l'adresse HTTPS dans Chrome Android et autoriser la caméra. Aucune insta
 
 ## Tests
 
-`node tests/effects.test.cjs`, `node tests/editor.test.cjs` `node tests/timer.test.cjs` `node tests/layout.test.cjs` et `node tests/gallery.test.cjs`.
+`node tests/effects.test.cjs`, `node tests/editor.test.cjs` `node tests/timer.test.cjs` `node tests/layout.test.cjs` `node tests/gallery.test.cjs` et `node tests/subject.test.cjs`.
 
 La version d'origine est issue de la source du site SnapTempo, commit `aacf19ca2efe99dcd2b94e7c13653a083ccd0ac2`. La version 0.5.1 optimise la surface de prévisualisation : aperçu bord à bord, en-tête superposé en portrait, commandes compactes et colonne latérale réduite en paysage. L'intégralité du cadre capturé reste visible sans recadrage. Depuis la version 0.5.2, la durée du retardateur (0, 3, 5 ou 10 secondes) se règle dans les paramètres et reste mémorisée localement. La version 0.5.3 place le sélecteur Photo / Selfie / GIF animé en surimpression sur l'aperçu. En paysage, les commandes de capture sont regroupées dans une colonne latérale étroite. La version 0.5.4 aligne le changement de caméra à droite, à côté des réglages. La version 0.5.5 masque les commandes et le logo pendant le retardateur et la capture, sans déplacer ni redimensionner l'aperçu. Le compte à rebours, le suivi GIF et l'annulation restent disponibles. Les commandes réapparaissent à la fin, y compris après annulation ou erreur. Les traitements de capture sont conservés. Les tests de pixels et de retouche GIF sont automatisés. La qualification de la caméra et du rendu visuel sur Android reste à réaliser après publication.
 
@@ -23,3 +23,15 @@ La version d'origine est issue de la source du site SnapTempo, commit `aacf19ca2
 - Boomerang (aller-retour sans répétition des extrémités), écho, traînées, stop motion, zoom, rotation, morphing géométrique, dédoublement, particules, gel d'une partie de l'image.
 - Les effets artistiques et photographiques sont des approximations procédurales locales, pas des modèles d'IA. Le flou radial ne détecte pas le sujet ; l'effet double image superpose deux cadrages de la même photo. Le boomerang est actif dès que son intensité est non nulle.
 - Rendu non destructif sur les originaux. Aucun téléchargement de modèle, aucun transfert des images. Les performances et l'apparence doivent être évaluées sur le téléphone réel.
+
+## Nouveautés 0.7.0 — Sujet et arrière-plan
+
+Sur une photo ou un selfie, ouvrir la catégorie **Fond / détourage**. Marquer une ou plusieurs zones avec **Sujet**. Si nécessaire, marquer les zones à exclure avec **Fond**. Le masque vert matérialise la sélection. Choisir le traitement et toucher **Voir le résultat** pour prévisualiser le rendu exportable. Il est possible de reprendre la délimitation à tout moment. **Original** réinitialise également les traitements de fond.
+
+- Six traitements : flou du fond, fond noir et blanc, fond sombre, couleur unie personnalisable, fond studio dégradé et détourage PNG transparent.
+- Segmentation assistée par deux cartes de distance géodésique à partir des marques, avec affinité colorimétrique et coût de franchissement des contours. Le masque est calculé sur une image de travail de 256 px maximum puis interpolé à la résolution de la photo.
+- Flou de fond pondéré par le masque afin de limiter les contaminations de couleur provenant du sujet.
+- Sauvegarde PNG pour le détourage transparent ; JPEG pour les autres traitements. L'original et les marques restent conservés dans la session. Les effets de la version 0.6.0 restent combinables avec les traitements de fond.
+- Pas de détecteur sémantique ou de visage : la séparation dépend des marques, des couleurs et des contours. Le changement de fond utilise une couleur ou un dégradé, pas une image importée. GIF et suivi dynamique du sujet non concernés par ce lot.
+
+Les tests vérifient les masques sur des images synthétiques, les transformations RGBA, la sélection guidée et le choix du format d'export via un double de canvas. Ils ne constituent pas une qualification de la segmentation sur des photos naturelles ni du PNG produit par le navigateur Android.
