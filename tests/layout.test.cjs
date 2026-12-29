@@ -8,6 +8,7 @@ assert.ok(!controls.includes('data-mode'));
 for(const id of ['shutter','galleryButton','sound'])assert.ok(controls.includes('id="'+id+'"'));
 for(const id of ['openSettings','flipCamera','cancel','status','countdown'])assert.ok(view.includes('id="'+id+'"'));
 assert.match(html,/\.app \.mode\{position:absolute;z-index:2;bottom:4px;/);
+assert.match(html,/\.app \.top-overlay \.flip\{margin-right:0\}/);
 assert.match(html,/\.app \.bottom-overlay\{bottom:58px;z-index:4\}/);
 assert.match(html,/grid-template-areas:"view controls";grid-template-columns:minmax\(0,1fr\) calc\(80px/);
 console.log('PASS: capture mode overlay, accessible capture controls, landscape rail structure');

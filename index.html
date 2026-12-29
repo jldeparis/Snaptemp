@@ -100,6 +100,7 @@
 
 
 /* Overlay the mode selector without reserving any space outside the camera. */
+.app .top-overlay .flip{margin-right:0}
 .app .mode{position:absolute;z-index:2;bottom:4px;left:max(8px,env(safe-area-inset-left));right:max(8px,env(safe-area-inset-right));width:auto;max-width:310px;margin-inline:auto;gap:2px;padding:2px;border:1px solid #ffffff25;border-radius:22px;background:#101114b8;backdrop-filter:blur(8px)}
 .app .mode button{min-width:0;min-height:44px;padding:3px 4px;border-radius:19px;color:#f5f5f7;font-size:13px;font-weight:650}
 .app .mode button.active{background:var(--accent);color:var(--ink)}
