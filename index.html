@@ -54,6 +54,50 @@
   .editor[open]{grid-template-columns:minmax(0,1fr) minmax(220px,1fr)}
 }
 
+
+/* Edge-to-edge camera layout: controls keep their touch targets without reserving preview space. */
+.app{position:relative;width:100%;max-width:none;height:100dvh;min-height:0;margin:0;padding:0;gap:0;overflow:hidden}
+.app header{position:absolute;z-index:5;top:max(4px,env(safe-area-inset-top));left:max(8px,env(safe-area-inset-left));right:max(4px,env(safe-area-inset-right));min-height:44px;pointer-events:none}
+.app .brand{gap:7px;font-size:19px;color:#fff;text-shadow:0 1px 5px #000;background:#101114b0;border-radius:20px;padding:5px 9px}
+.app .brand-mark{width:20px;height:20px;border-width:2px;border-radius:6px}
+.app .brand-mark:after{inset:4px;border-width:2px}
+.app header button{pointer-events:auto;background:#101114d9}
+.app .viewfinder{flex:1 1 0;min-height:0;max-height:none;width:100%;aspect-ratio:auto;border:0;border-radius:0}
+.app .top-overlay{top:max(4px,env(safe-area-inset-top));left:max(4px,env(safe-area-inset-left));right:calc(max(4px,env(safe-area-inset-right)) + 48px)}
+.app .top-overlay .flip{width:44px;height:44px;min-height:44px;padding:0}
+.app .bottom-overlay{left:max(4px,env(safe-area-inset-left));right:max(4px,env(safe-area-inset-right));bottom:4px}
+.app .placeholder{padding:52px 8px 8px;gap:10px;overflow-y:auto}
+.app .controls{flex:0 0 auto;gap:3px;padding:3px max(4px,env(safe-area-inset-right)) max(4px,env(safe-area-inset-bottom)) max(4px,env(safe-area-inset-left));background:var(--bg)}
+.app .mode{padding:0;gap:2px;border:0;border-radius:9px}
+.app .mode button{min-height:44px;border-radius:8px;padding:4px;font-size:14px}
+.app .timer{gap:4px;padding:0 2px;font-size:12px}
+.app .timer-options{gap:3px}
+.app .timer-options button{min-width:44px;min-height:44px;padding:0 3px}
+.app .shutter-row{gap:4px}
+.app .shutter{width:64px;height:64px;padding:4px;flex-shrink:0}
+.app .gallery-button,.app .sound-button{min-width:48px;min-height:44px;gap:2px;padding:0 4px}
+.app .thumbnail,.app .sound-button>span{width:44px;height:44px;border-radius:9px}
+@media (orientation:landscape){
+ .app{grid-template-columns:minmax(0,1fr) clamp(196px,25vw,250px);grid-template-rows:auto minmax(0,1fr);gap:0;padding:0}
+ .app header{position:static;pointer-events:auto;min-height:44px;gap:2px;padding:max(2px,env(safe-area-inset-top)) max(4px,env(safe-area-inset-right)) 0 4px}
+ .app .brand{font-size:17px;background:none;padding:0;gap:5px}
+ .app .brand-mark{width:18px;height:18px;flex-shrink:0}
+ .app .viewfinder{height:100%;min-height:0;max-height:none}
+ .app .top-overlay{right:4px}
+ .app .placeholder{padding:48px 6px 6px}
+ .app .controls{gap:4px;padding:2px max(4px,env(safe-area-inset-right)) max(4px,env(safe-area-inset-bottom)) 4px;justify-content:center}
+ .app .mode button{font-size:12px;padding:2px}
+ .app .timer{gap:2px;padding:0}
+ .app .timer-options{gap:2px}
+ .app .timer-options button{min-width:0;min-height:44px;padding:0}
+ .app .shutter-row{justify-content:space-around;gap:2px}
+ .app .shutter{width:64px;height:64px}
+}
+@media (orientation:landscape) and (max-height:300px){
+ .app .controls{justify-content:flex-start}
+ .app .shutter{width:56px;height:56px}
+}
+
 </style>
 </head>
 <body>
