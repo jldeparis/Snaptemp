@@ -14,9 +14,9 @@ class ImageData{constructor(data,width,height){this.data=data;this.width=width;t
 const els=new Map(),$=id=>{if(!els.has(id))els.set(id,new Element());return els.get(id);};
 const width=112,height=84,raw={width,height,frames:[new Uint8ClampedArray(width*height*4).fill(50),new Uint8ClampedArray(width*height*4).fill(190),new Uint8ClampedArray(width*height*4).fill(100)],delays:[25,25,25]};
 let clock=0,callback=null,renders=0;
-const ctx=vm.createContext({$,SnapEffects:fx,SnapSubject:require('../subject.js'),editSubject:require('../subject.js').normalize(),subjectMask:null,subjectRaw:null,maskKey:'',guideMode:false,markKind:'fg',drawing:false,exportReady:ready=>{ctx.editReady=ready;},document:{createElement:tag=>new Element(tag),hidden:false},ImageData,Uint8ClampedArray,THUMB_W:width,THUMB_H:height,editSource:{width,height},thumbRaw:raw,thumbTimer:0,thumbTiles:[],current:{raw},editConfig:fx.normalize(),editReady:true,performance:{now:()=>clock},setInterval:fn=>{callback=fn;return 1;},clearInterval:()=>{callback=null;},renderEdited:()=>{renders++;}});
+const ctx=vm.createContext({$,SnapEffects:fx,SnapSubject:require('../subject.js'),editSubject:require('../subject.js').normalize(),editBackground:null,backgroundLoadId:0,trackCache:null,subjectMask:null,subjectRaw:null,maskKey:'',guideMode:false,markKind:'fg',drawing:false,exportReady:ready=>{ctx.editReady=ready;},document:{createElement:tag=>new Element(tag),hidden:false},ImageData,Uint8ClampedArray,THUMB_W:width,THUMB_H:height,editSource:{width,height},thumbRaw:raw,thumbTimer:0,thumbTiles:[],current:{raw},editConfig:fx.normalize(),editReady:true,performance:{now:()=>clock},setInterval:fn=>{callback=fn;return 1;},clearInterval:()=>{callback=null;},renderEdited:()=>{renders++;}});
 vm.runInContext(code+'\ninitCategories();renderEffectGallery();',ctx);
-assert.equal($('effectCategory').children.length,5);
+assert.equal($('effectCategory').children.length,6);
 assert.equal($('effectGallery').children.length,fx.groups.colors.ids.length);
 assert.equal($('effectGallery').children[0].attributes['aria-pressed'],'true');
 const originalTile=$('effectGallery').children[0].children[0],first=originalTile.frames[0];clock=260;callback();

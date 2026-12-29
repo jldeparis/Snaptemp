@@ -162,12 +162,12 @@
 <dialog id="gallery"><div class="dialog-head"><h2>Captures</h2><button data-close="gallery" class="icon-button" aria-label="Fermer">×</button></div><div id="captures" class="captures"></div></dialog>
 <dialog id="preview" class="editor"><div class="dialog-head"><h2 id="previewTitle">Retouche</h2><button data-close="preview" class="icon-button" aria-label="Fermer">×</button></div><img id="previewImage" alt="Aperçu de la capture"><canvas id="subjectGuide" aria-label="Marquer le sujet et le fond sur la photo" hidden></canvas><div class="edit-section" id="editSection"><div class="edit-heading"><select id="effectCategory" aria-label="Catégorie d’effets"></select><button id="randomEffect" class="subtle">Surprise</button></div><div id="effectGallery" class="edit-grid" role="group" aria-label="Galerie des effets"></div><div id="subjectPanel" class="subject-panel" hidden>
 <label>Fond<select id="subjectStyle"></select></label>
-<div id="subjectColorRow" hidden><label>Couleur<input id="subjectColor" type="color" value="#273b74"></label></div>
+<div id="subjectImageRow" hidden><button id="pickSubjectImage" class="secondary">Choisir une image de fond</button><input id="subjectImageFile" type="file" accept="image/*" hidden></div><div id="subjectColorRow" hidden><label>Couleur<input id="subjectColor" type="color" value="#273b74"></label></div>
 <label id="subjectStrengthRow">Intensité<input id="subjectStrength" type="range" min="0" max="100" value="100"><output id="subjectStrengthValue">100 %</output></label>
-<div id="subjectTools" hidden><p id="subjectHint" class="muted" role="status">Marquez le sujet, puis le fond si nécessaire.</p><div class="subject-actions"><button id="markForeground" class="secondary active" aria-pressed="true">Sujet</button><button id="markBackground" class="secondary" aria-pressed="false">Fond</button><button id="clearSubject" class="secondary">Effacer</button></div></div>
+<div id="subjectTools" hidden><p id="subjectHint" class="muted" role="status">Marquez le sujet, puis le fond si nécessaire.</p><button id="autoSubject" class="secondary">Proposition automatique</button><div class="subject-actions"><button id="markForeground" class="secondary active" aria-pressed="true">Sujet</button><button id="markBackground" class="secondary" aria-pressed="false">Fond</button><button id="clearSubject" class="secondary">Effacer</button></div></div>
 <button id="toggleSubjectGuide" class="primary">Délimiter le sujet</button>
 </div><details id="adjustments" class="adjustments"><summary>Ajuster l’effet</summary><label class="fx-row">Intensité<input id="effectAmount" type="range" min="0" max="100" value="75"><output id="effectValue">75 %</output></label><label class="fx-row">Second effet<select id="secondLook"></select></label><label class="fx-row">Intensité second effet<input id="secondAmount" type="range" min="0" max="100" value="45"><output id="secondValue">45 %</output></label><label id="motionAdjust" class="fx-row" hidden>Intensité animation<input id="motionAmount" type="range" min="0" max="100" value="75"><output id="motionValue">75 %</output></label><label class="fx-row">Texture<select id="effectTexture"></select></label><label class="fx-row">Intensité texture<input id="textureAmount" type="range" min="0" max="100" value="45"><output id="textureValue">45 %</output></label></details></div><p id="previewStatus" role="status" class="muted" hidden></p><div class="preview-actions"><button id="download" class="primary">Enregistrer</button><button id="share" class="secondary">Partager</button><button id="delete" class="danger">Supprimer</button></div></dialog>
-<dialog id="diagnosticDialog"><div class="dialog-head"><h2>Diagnostic caméra</h2><button data-close="diagnosticDialog" class="icon-button" aria-label="Fermer">×</button></div><p id="diagnosticAdvice" class="muted"></p><pre id="diagnosticReport" style="white-space:pre-wrap;overflow-wrap:anywhere;line-height:1.55;font-size:13px;background:#101114;padding:12px;border-radius:10px"></pre><button id="copyDiagnostic" class="primary">Copier le diagnostic</button><p id="copyStatus" class="muted" role="status"></p></dialog><script src="effects.js?v=0.7.0"></script><script src="subject.js?v=0.7.0"></script><script>/* A dependency-free GIF89a writer using a 256-color RGB332 palette. */
+<dialog id="diagnosticDialog"><div class="dialog-head"><h2>Diagnostic caméra</h2><button data-close="diagnosticDialog" class="icon-button" aria-label="Fermer">×</button></div><p id="diagnosticAdvice" class="muted"></p><pre id="diagnosticReport" style="white-space:pre-wrap;overflow-wrap:anywhere;line-height:1.55;font-size:13px;background:#101114;padding:12px;border-radius:10px"></pre><button id="copyDiagnostic" class="primary">Copier le diagnostic</button><p id="copyStatus" class="muted" role="status"></p></dialog><script src="effects.js?v=0.8.0"></script><script src="subject.js?v=0.8.0"></script><script>/* A dependency-free GIF89a writer using a 256-color RGB332 palette. */
 (function(root){
   'use strict';
   class GifEncoder {
@@ -263,7 +263,7 @@ function renderGallery(){const container=$('captures');container.replaceChildren
 // Keep original pixels and render edited copies only after capture.
 let editRevision=0,editSource=null,editReady=false,editConfig=SnapEffects.normalize(),thumbRaw=null,thumbTimer=0,thumbTiles=[];
 const THUMB_W=112,THUMB_H=84;
-let editSubject=SnapSubject.normalize(),subjectRaw=null,subjectMask=null,maskKey='',guideMode=false,markKind='fg',drawing=false;
+let editSubject=SnapSubject.normalize(),editBackground=null,backgroundLoadId=0,trackCache=null,subjectRaw=null,subjectMask=null,maskKey='',guideMode=false,markKind='fg',drawing=false;
 const editMessage=message=>{$('previewStatus').textContent=message;$('previewStatus').hidden=!message;};
 function exportReady(ready){editReady=ready;$('download').disabled=!ready;$('share').disabled=!ready;}
 function shareAvailability(item){try{const file=new File([item.blob],item.name,{type:item.blob.type});$('share').hidden=!(navigator.share&&navigator.canShare?.({files:[file]}));}catch{$('share').hidden=true;}}
@@ -312,6 +312,7 @@ function animateThumbs(){
 }
 function ensureSubjectRaw(){
   if(subjectRaw)return subjectRaw;
+  if(current?.raw){subjectRaw=SnapSubject.resize(current.raw.frames[0],current.raw.width,current.raw.height,192);return subjectRaw;}
   const w=editSource.naturalWidth||editSource.width,h=editSource.naturalHeight||editSource.height,scale=Math.min(1,256/Math.max(w,h)),canvas=document.createElement('canvas');
   canvas.width=Math.max(1,Math.round(w*scale));canvas.height=Math.max(1,Math.round(h*scale));
   const ctx=canvas.getContext('2d',{willReadFrequently:true});ctx.drawImage(editSource,0,0,canvas.width,canvas.height);
@@ -323,6 +324,8 @@ function getSubjectMask(config){
 }
 function updateSubjectPanel(){
   $('subjectStyle').value=editSubject.style;$('subjectStrength').value=editSubject.strength;$('subjectStrengthValue').textContent=editSubject.strength+' %';$('subjectColor').value=editSubject.color;
+  for(const option of $('subjectStyle').children)if(option.value==='transparent'){option.hidden=!!current?.raw;option.disabled=!!current?.raw;}
+  $('subjectImageRow').hidden=editSubject.style!=='image';$('pickSubjectImage').textContent=editBackground?'Changer l’image de fond':'Choisir une image de fond';
   $('subjectColorRow').hidden=!['solid','studio'].includes(editSubject.style);$('subjectStrengthRow').hidden=['transparent','none'].includes(editSubject.style);
   $('subjectTools').hidden=!guideMode;$('toggleSubjectGuide').textContent=guideMode?'Voir le résultat':'Délimiter le sujet';
   $('markForeground').classList.toggle('active',markKind==='fg');$('markBackground').classList.toggle('active',markKind==='bg');
@@ -334,7 +337,7 @@ function drawSubjectGuide(){
   if(subjectMask){for(let i=0;i<subjectMask.data.length;i++){const f=subjectMask.data[i]/255*.27,j=i*4;pixels[j]*=1-f;pixels[j+1]+=(255-pixels[j+1])*f;pixels[j+2]+=(100-pixels[j+2])*f;}}
   ctx.putImageData(new ImageData(pixels,raw.width,raw.height),0,0);
   for(const p of editSubject.seeds){ctx.beginPath();ctx.arc(p.x*(raw.width-1),p.y*(raw.height-1),Math.max(2,Math.min(raw.width,raw.height)*.014),0,Math.PI*2);ctx.fillStyle=p.kind==='fg'?'#d9fb76':'#ff6267';ctx.fill();ctx.strokeStyle='#141414';ctx.lineWidth=1;ctx.stroke();}
-  $('subjectHint').textContent=subjectMask?'Vert : sujet conservé. Corrigez avec Sujet ou Fond.':'Marquez le sujet, puis le fond si nécessaire.';
+  $('subjectHint').textContent=subjectMask?'Vert : sujet conservé. Corrigez avec Sujet ou Fond.':current?.raw?'Marquez le sujet sur la première image du GIF.':'Marquez le sujet, puis le fond si nécessaire.';
 }
 function setSubjectGuide(on){
   guideMode=!!on;$('subjectGuide').hidden=!guideMode;$('previewImage').hidden=guideMode;
@@ -360,12 +363,12 @@ function initCategories(){
     if(id==='motion'&&!current?.raw)continue;
     const option=document.createElement('option');option.value=id;option.textContent=group.label;select.append(option);
   }
-  if(current&&!current.raw){const option=document.createElement('option');option.value='subject';option.textContent='Fond / détourage';select.append(option);}
-  select.value=current&&!current.raw&&SnapSubject.active(editSubject)?'subject':current?.raw&&editConfig.motion!=='none'?'motion':Object.keys(SnapEffects.groups).find(id=>SnapEffects.groups[id].ids.includes(editConfig.look))||'colors';
+  if(current){const option=document.createElement('option');option.value='subject';option.textContent='Fond / détourage';select.append(option);}
+  select.value=current&&SnapSubject.active(editSubject)?'subject':current?.raw&&editConfig.motion!=='none'?'motion':Object.keys(SnapEffects.groups).find(id=>SnapEffects.groups[id].ids.includes(editConfig.look))||'colors';
 }
 function renderEffectGallery(){
   stopThumbs();const grid=$('effectGallery');grid.replaceChildren();if(!editSource)return;
-  const category=$('effectCategory').value,isMotion=category==='motion'&&!!current?.raw,isSubject=category==='subject'&&current&&!current.raw;
+  const category=$('effectCategory').value,isMotion=category==='motion'&&!!current?.raw,isSubject=category==='subject'&&!!current;
   grid.hidden=!!isSubject;$('subjectPanel').hidden=!isSubject;$('adjustments').hidden=!!isSubject;$('randomEffect').hidden=!!isSubject;
   if(isSubject){
     if(editSubject.style==='none'&&!editSubject.seeds.length)editSubject=SnapSubject.normalize({...editSubject,style:'blur'});
@@ -385,34 +388,73 @@ function renderEffectGallery(){
   setSelection();if(thumbRaw)thumbTimer=setInterval(animateThumbs,250);
 }
 async function showCapture(item){
-  const revision=++editRevision;stopThumbs();current=item;editSource=null;thumbRaw=null;editConfig=SnapEffects.normalize(item.config);editSubject=SnapSubject.normalize(item.subject);subjectRaw=null;subjectMask=null;maskKey='';guideMode=false;drawing=false;markKind='fg';$('subjectGuide').hidden=true;$('previewImage').hidden=false;$('subjectPanel').hidden=true;initCategories();$('effectGallery').replaceChildren();$('adjustments').open=false;$('previewImage').src=item.url;$('previewTitle').textContent=item.mode==='gif'?'GIF animé':'Retouche';shareAvailability(item);exportReady(true);editMessage('');setSelection();if(!$('preview').open)$('preview').showModal();
+  const revision=++editRevision;stopThumbs();current=item;editSource=null;thumbRaw=null;editConfig=SnapEffects.normalize(item.config);editSubject=SnapSubject.normalize(item.subject);editBackground=item.background||null;backgroundLoadId++;trackCache=null;subjectRaw=null;subjectMask=null;maskKey='';guideMode=false;drawing=false;markKind='fg';$('subjectGuide').hidden=true;$('previewImage').hidden=false;$('subjectPanel').hidden=true;initCategories();$('effectGallery').replaceChildren();$('adjustments').open=false;$('previewImage').src=item.url;$('previewTitle').textContent=item.mode==='gif'?'GIF animé':'Retouche';shareAvailability(item);exportReady(true);editMessage('');setSelection();if(!$('preview').open)$('preview').showModal();
   try{const image=await loadOriginal(item);if(revision!==editRevision||current!==item)return;editSource=image;if(item.raw){try{thumbRaw=makeThumbRaw(item.raw);}catch{thumbRaw=null;}}renderEffectGallery();}
   catch{if(revision===editRevision)editMessage('Impossible de préparer la retouche. Le fichier original reste disponible.');}
 }
 function selectEffect(look){
-  if(!current||!editSource)return;editConfig=SnapEffects.normalize(look==='none'?{}:{...editConfig,look});if(look==='none'){editSubject=SnapSubject.normalize();subjectMask=null;maskKey='';}renderEffectGallery();renderEdited();
+  if(!current||!editSource)return;editConfig=SnapEffects.normalize(look==='none'?{}:{...editConfig,look});if(look==='none'){editSubject=SnapSubject.normalize();editBackground=null;backgroundLoadId++;trackCache=null;subjectMask=null;maskKey='';}renderEffectGallery();renderEdited();
 }
 function selectMotion(motion){
   if(!current?.raw||!editSource)return;editConfig=SnapEffects.normalize({...editConfig,motion});renderEffectGallery();renderEdited();
 }
+async function getTrackingMasks(raw,subject,valid){
+  const key=JSON.stringify(subject.seeds);if(trackCache?.raw===raw&&trackCache.key===key)return trackCache.masks;
+  let previous=null,seeds=subject.seeds;const masks=[];
+  for(let i=0;i<raw.frames.length;i++){
+    if(!valid())return null;
+    const frame=SnapSubject.resize(raw.frames[i],raw.width,raw.height,192);
+    if(!previous)masks.push(SnapSubject.segment(frame.data,frame.width,frame.height,{...subject,seeds}));
+    else{const tracked=SnapSubject.trackStep(previous.data,frame.data,frame.width,frame.height,{...subject,seeds});if(tracked.mask){seeds=tracked.seeds;masks.push(tracked.mask);}else masks.push(masks[masks.length-1]);}
+    if(!masks[0])return null;previous=frame;
+    editMessage('Suivi du sujet : '+(i+1)+'/'+raw.frames.length);await wait(0);
+  }
+  if(!valid())return null;trackCache={raw,key,masks};return masks;
+}
+function makeSubjectFrameReader(raw,masks,subject,background){
+  const cache=new Map();
+  return index=>{
+    if(cache.has(index)){const data=cache.get(index);cache.delete(index);cache.set(index,data);return data;}
+    const data=new Uint8ClampedArray(raw.frames[index]);SnapSubject.apply(data,raw.width,raw.height,masks[index],subject,background);
+    cache.set(index,data);if(cache.size>5)cache.delete(cache.keys().next().value);return data;
+  };
+}
+async function loadSubjectBackground(file){
+  if(!file||!current||!editSource)return;const item=current,loadId=++backgroundLoadId,url=URL.createObjectURL(file);
+  try{
+    const image=new Image();image.src=url;await image.decode();
+    if(current!==item||loadId!==backgroundLoadId||!$('preview').open)return;
+    const scale=Math.min(1,1600/Math.max(image.naturalWidth,image.naturalHeight)),canvas=document.createElement('canvas');canvas.width=Math.max(1,Math.round(image.naturalWidth*scale));canvas.height=Math.max(1,Math.round(image.naturalHeight*scale));
+    const ctx=canvas.getContext('2d',{willReadFrequently:true});ctx.drawImage(image,0,0,canvas.width,canvas.height);
+    editBackground={width:canvas.width,height:canvas.height,data:ctx.getImageData(0,0,canvas.width,canvas.height).data};updateSubjectPanel();if(!guideMode)renderEdited();
+  }catch{if(loadId===backgroundLoadId&&current===item)editMessage('Impossible de lire cette image de fond.');}
+  finally{URL.revokeObjectURL(url);}
+}
 async function renderEdited(){
-  if(!current||!editSource)return;const item=current,original=editSource,cfg=SnapEffects.normalize(editConfig),subject=SnapSubject.normalize(editSubject),revision=++editRevision;const valid=()=>revision===editRevision&&current===item&&$('preview').open;exportReady(false);editMessage('');try{
-    let blob=item.originalBlob;const mask=!item.raw&&SnapSubject.active(subject)?getSubjectMask(subject):null;
-    if(SnapEffects.active(cfg)||mask){
-      if(item.raw){editMessage('Application de l’effet…');const raw=item.raw,plan=SnapEffects.framePlan(raw,cfg),encoder=new GifEncoder(raw.width,raw.height,plan.frames[0].delay);for(const entry of plan.frames){if(!valid())return;encoder.addFrame(SnapEffects.renderFrame(raw,entry,cfg),entry.delay);await wait(0);}blob=encoder.finish();}
-      else{await wait(0);if(!valid())return;const canvas=document.createElement('canvas');canvas.width=original.naturalWidth||original.width;canvas.height=original.naturalHeight||original.height;const ctx=canvas.getContext('2d',{willReadFrequently:true});ctx.drawImage(original,0,0);if(mask){const pixels=ctx.getImageData(0,0,canvas.width,canvas.height);SnapEffects.apply(pixels.data,canvas.width,canvas.height,cfg,1000);SnapSubject.apply(pixels.data,canvas.width,canvas.height,mask,subject);ctx.putImageData(pixels,0,0);}else SnapEffects.canvas(ctx,cfg,1000);blob=await new Promise(r=>canvas.toBlob(r,mask&&subject.style==='transparent'?'image/png':'image/jpeg',.94));if(!blob)throw new Error('Encoding failed');}
+  if(!current||!editSource)return;const item=current,original=editSource,cfg=SnapEffects.normalize(editConfig),subject=SnapSubject.normalize(editSubject),background=editBackground,revision=++editRevision;const valid=()=>revision===editRevision&&current===item&&$('preview').open;exportReady(false);editMessage('');try{
+    let blob=item.originalBlob;
+    const useSubject=SnapSubject.active(subject)&&(subject.style!=='image'||!!background)&&(!item.raw||subject.style!=='transparent');
+    const mask=!item.raw&&useSubject?getSubjectMask(subject):null;
+    const masks=item.raw&&useSubject?await getTrackingMasks(item.raw,subject,valid):null;
+    if(!valid())return;
+    if(SnapEffects.active(cfg)||mask||masks){
+      if(item.raw){editMessage('Application de l’effet…');const raw=item.raw,plan=SnapEffects.framePlan(raw,cfg),encoder=new GifEncoder(raw.width,raw.height,plan.frames[0].delay),read=masks?makeSubjectFrameReader(raw,masks,subject,background):undefined;for(const entry of plan.frames){if(!valid())return;encoder.addFrame(SnapEffects.renderFrame(raw,entry,cfg,read),entry.delay);await wait(0);}blob=encoder.finish();}
+      else{await wait(0);if(!valid())return;const canvas=document.createElement('canvas');canvas.width=original.naturalWidth||original.width;canvas.height=original.naturalHeight||original.height;const ctx=canvas.getContext('2d',{willReadFrequently:true});ctx.drawImage(original,0,0);if(mask){const pixels=ctx.getImageData(0,0,canvas.width,canvas.height);SnapEffects.apply(pixels.data,canvas.width,canvas.height,cfg,1000);SnapSubject.apply(pixels.data,canvas.width,canvas.height,mask,subject,background);ctx.putImageData(pixels,0,0);}else SnapEffects.canvas(ctx,cfg,1000);blob=await new Promise(r=>canvas.toBlob(r,mask&&subject.style==='transparent'?'image/png':'image/jpeg',.94));if(!blob)throw new Error('Encoding failed');}
     }
-    if(!valid())return;const url=URL.createObjectURL(blob),old=item.url;item.blob=blob;item.url=url;item.config=cfg;item.subject=subject;if(item.name)item.name=item.name.replace(/\.(jpg|jpeg|png|gif)$/i,blob.type==='image/png'?'.png':blob.type==='image/gif'?'.gif':'.jpg');$('previewImage').src=url;URL.revokeObjectURL(old);renderGallery();shareAvailability(item);exportReady(!guideMode);editMessage('');
-  }catch{if(valid()){editConfig=SnapEffects.normalize(item.config);editSubject=SnapSubject.normalize(item.subject);subjectMask=null;maskKey='';setSelection();updateSubjectPanel();exportReady(!guideMode);editMessage('Effet indisponible. Le rendu précédent est conservé.');}}
+    if(!valid())return;const url=URL.createObjectURL(blob),old=item.url;item.blob=blob;item.url=url;item.config=cfg;item.subject=subject;item.background=background;if(item.name)item.name=item.name.replace(/\.(jpg|jpeg|png|gif)$/i,blob.type==='image/png'?'.png':blob.type==='image/gif'?'.gif':'.jpg');$('previewImage').src=url;URL.revokeObjectURL(old);renderGallery();shareAvailability(item);exportReady(!guideMode);editMessage(subject.style==='image'&&!background?'Choisissez une image de fond.':'');
+  }catch{if(valid()){editConfig=SnapEffects.normalize(item.config);editSubject=SnapSubject.normalize(item.subject);editBackground=item.background||null;subjectMask=null;maskKey='';setSelection();updateSubjectPanel();exportReady(!guideMode);editMessage('Effet indisponible. Le rendu précédent est conservé.');}}
 }
 for(const [id,title] of Object.entries(SnapEffects.textures)){const option=document.createElement('option');option.value=id;option.textContent=title;$('effectTexture').append(option);}
 for(const [id,group] of Object.entries(SnapEffects.groups)){if(id==='motion')continue;const options=document.createElement('optgroup');options.label=group.label;for(const look of group.ids){if(look==='none'&&id!=='colors')continue;const o=document.createElement('option');o.value=look;o.textContent=look==='none'?'Aucun':SnapEffects.looks[look];options.append(o);}$('secondLook').append(options);}
 for(const [id,title] of Object.entries(SnapSubject.styles)){const option=document.createElement('option');option.value=id;option.textContent=title;$('subjectStyle').append(option);}
-$('toggleSubjectGuide').onclick=()=>{if(!editSource||current?.raw)return;if(guideMode){setSubjectGuide(false);renderEdited();}else setSubjectGuide(true);};
+$('toggleSubjectGuide').onclick=()=>{if(!editSource||!current)return;if(guideMode){setSubjectGuide(false);renderEdited();}else setSubjectGuide(true);};
+$('autoSubject').onclick=()=>{if(!guideMode||!subjectRaw)return;editSubject=SnapSubject.normalize({...editSubject,seeds:SnapSubject.autoSeeds(subjectRaw.data,subjectRaw.width,subjectRaw.height)});getSubjectMask(editSubject);drawSubjectGuide();$('subjectHint').textContent='Proposition automatique : vérifiez la zone verte et corrigez si nécessaire.';};
+$('pickSubjectImage').onclick=()=>$('subjectImageFile').click();
+$('subjectImageFile').onchange=e=>{const file=e.target.files?.[0];e.target.value='';if(file)loadSubjectBackground(file);};
 $('markForeground').onclick=()=>{markKind='fg';updateSubjectPanel();};
 $('markBackground').onclick=()=>{markKind='bg';updateSubjectPanel();};
 $('clearSubject').onclick=()=>{editSubject=SnapSubject.normalize({...editSubject,seeds:[]});subjectMask=null;maskKey='';drawSubjectGuide();};
-$('subjectStyle').onchange=e=>{editSubject=SnapSubject.normalize({...editSubject,style:e.target.value});updateSubjectPanel();if(!guideMode)renderEdited();};
+$('subjectStyle').onchange=e=>{editSubject=SnapSubject.normalize({...editSubject,style:current?.raw&&e.target.value==='transparent'?'blur':e.target.value});updateSubjectPanel();if(!guideMode)renderEdited();};
 $('subjectColor').onchange=e=>{editSubject=SnapSubject.normalize({...editSubject,color:e.target.value});if(!guideMode)renderEdited();};
 $('subjectStrength').oninput=e=>$('subjectStrengthValue').textContent=e.target.value+' %';
 $('subjectStrength').onchange=e=>{editSubject=SnapSubject.normalize({...editSubject,strength:Number(e.target.value)});if(!guideMode)renderEdited();};
@@ -428,7 +470,7 @@ $('randomEffect').onclick=()=>{
   if(category==='motion'&&current?.raw){const choices=Object.keys(SnapEffects.motions).filter(v=>v!=='none'&&v!==editConfig.motion);selectMotion(choices[Math.floor(Math.random()*choices.length)]);}
   else{const choices=(SnapEffects.groups[category]||SnapEffects.groups.colors).ids.filter(v=>v!=='none'&&v!==editConfig.look);selectEffect(choices[Math.floor(Math.random()*choices.length)]);}
 };
-$('preview').addEventListener('close',()=>{if($('preview').open)return;editRevision++;stopThumbs();editSource=null;thumbRaw=null;subjectRaw=null;subjectMask=null;maskKey='';guideMode=false;drawing=false;current=null;exportReady(false);$('previewImage').removeAttribute('src');});
+$('preview').addEventListener('close',()=>{if($('preview').open)return;editRevision++;stopThumbs();editSource=null;thumbRaw=null;subjectRaw=null;subjectMask=null;maskKey='';editBackground=null;backgroundLoadId++;trackCache=null;guideMode=false;drawing=false;current=null;exportReady(false);$('previewImage').removeAttribute('src');});
 $('startCamera').onclick=()=>openCamera(prefs.mode==='selfie'?'user':facing);
 $('flipCamera').onclick=async()=>{const target=facing==='user'?'environment':'user';if(prefs.mode!=='gif'){prefs.mode=target==='user'?'selfie':'photo';savePrefs();}await openCamera(target);};
 document.querySelectorAll('[data-mode]').forEach(b=>b.onclick=async()=>{const mode=b.dataset.mode;prefs.mode=mode;savePrefs();refresh();const target=mode==='selfie'?'user':mode==='photo'?'environment':facing;if(stream&&target!==facing)await openCamera(target);});

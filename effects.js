@@ -118,12 +118,12 @@
     }
     return {frames:plan,duration:time};
   }
-  function renderFrame(raw,entry,config){
-    const c=normalize(config),w=raw.width,h=raw.height,original=raw.frames[entry.index],out=new Uint8ClampedArray(original),a=c.motionAmount/100;
+  function renderFrame(raw,entry,config,read=i=>raw.frames[i]){
+    const c=normalize(config),w=raw.width,h=raw.height,original=read(entry.index),out=new Uint8ClampedArray(original),a=c.motionAmount/100;
     const kind=a>0?c.motion:'none',angle=entry.phase*2*Math.PI;
     const at=(x,y)=>(clamp(Math.round(y),0,h-1)*w+clamp(Math.round(x),0,w-1))*4;
     if(['echo','trails','zoom','rotate','morph','clones','freeze'].includes(kind)){
-      const previous=raw.frames[Math.max(0,entry.index-1)],older=raw.frames[Math.max(0,entry.index-2)],first=raw.frames[0];
+      const previous=['echo','trails'].includes(kind)?read(Math.max(0,entry.index-1)):original,older=kind==='trails'?read(Math.max(0,entry.index-2)):original,first=kind==='freeze'?read(0):original;
       const zoom=1+a*.40*(.5-.5*Math.cos(angle)),theta=Math.sin(angle)*a*.30,co=Math.cos(theta),si=Math.sin(theta);
       for(let y=0;y<h;y++)for(let x=0;x<w;x++){
         const i=(y*w+x)*4,dx=x-(w-1)/2,dy=y-(h-1)/2;let j=i,source=original,mix=a;

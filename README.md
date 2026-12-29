@@ -1,4 +1,4 @@
-# SnapTempo 0.7.0
+# SnapTempo 0.8.0
 
 Application de capture mobile en HTML et JavaScript : photos, selfies, GIF animés, retardateur, galerie d'effets après capture et retouche non destructive. Interface adaptative portrait/paysage. Traitements effectués sur l'appareil, sans transmission des captures au serveur.
 
@@ -10,7 +10,7 @@ Ouvrir l'adresse HTTPS dans Chrome Android et autoriser la caméra. Aucune insta
 
 ## Tests
 
-`node tests/effects.test.cjs`, `node tests/editor.test.cjs` `node tests/timer.test.cjs` `node tests/layout.test.cjs` `node tests/gallery.test.cjs` et `node tests/subject.test.cjs`.
+Depuis la racine du dépôt : `for t in tests/*.test.cjs; do node "$t" || exit; done` (Bash).
 
 La version d'origine est issue de la source du site SnapTempo, commit `aacf19ca2efe99dcd2b94e7c13653a083ccd0ac2`. La version 0.5.1 optimise la surface de prévisualisation : aperçu bord à bord, en-tête superposé en portrait, commandes compactes et colonne latérale réduite en paysage. L'intégralité du cadre capturé reste visible sans recadrage. Depuis la version 0.5.2, la durée du retardateur (0, 3, 5 ou 10 secondes) se règle dans les paramètres et reste mémorisée localement. La version 0.5.3 place le sélecteur Photo / Selfie / GIF animé en surimpression sur l'aperçu. En paysage, les commandes de capture sont regroupées dans une colonne latérale étroite. La version 0.5.4 aligne le changement de caméra à droite, à côté des réglages. La version 0.5.5 masque les commandes et le logo pendant le retardateur et la capture, sans déplacer ni redimensionner l'aperçu. Le compte à rebours, le suivi GIF et l'annulation restent disponibles. Les commandes réapparaissent à la fin, y compris après annulation ou erreur. Les traitements de capture sont conservés. Les tests de pixels et de retouche GIF sont automatisés. La qualification de la caméra et du rendu visuel sur Android reste à réaliser après publication.
 
@@ -35,3 +35,14 @@ Sur une photo ou un selfie, ouvrir la catégorie **Fond / détourage**. Marquer 
 - Pas de détecteur sémantique ou de visage : la séparation dépend des marques, des couleurs et des contours. Le changement de fond utilise une couleur ou un dégradé, pas une image importée. GIF et suivi dynamique du sujet non concernés par ce lot.
 
 Les tests vérifient les masques sur des images synthétiques, les transformations RGBA, la sélection guidée et le choix du format d'export via un double de canvas. Ils ne constituent pas une qualification de la segmentation sur des photos naturelles ni du PNG produit par le navigateur Android.
+
+## Nouveautés 0.8.0 — Proposition automatique, suivi GIF, fond image
+
+- **Proposition automatique** dans la vue de délimitation : contraste colorimétrique par rapport aux bordures et priorité au centre. Les marques résultantes restent modifiables. Ce n'est pas une détection sémantique ou un modèle d'IA.
+- **Fond / détourage disponible pour les GIF** : délimiter le sujet sur la première image. Les marques sont propagées par comparaison de petits voisinages entre images successives, puis un masque géodésique est recalculé pour chaque image. Le résultat est mis en cache tant que les marques ne changent pas.
+- La segmentation temporelle utilise des images de travail de 192 px maximum. Les masques sont interpolés sans réduire la résolution du GIF exporté. Les traitements de fond sont appliqués avant les effets d'image et temporels pour conserver leur cohérence lors d'un boomerang, d'une rotation ou d'un écho.
+- **Image de fond** : choisir une photo du téléphone, décodée et redimensionnée localement à 1600 px maximum, ajustée en couverture. Aucun transfert réseau. La sélection est gardée en mémoire avec la capture.
+- Le détourage transparent est réservé au PNG des photos et selfies : l'encodeur GIF actuel ne gère pas la transparence.
+- Les masques restent des propositions, sensibles aux sujets de couleur proche du fond, aux grands déplacements, au flou et aux occultations. Il n'y a pas de reconnaissance de personnes/visages ni de correction indépendante par image dans cette version.
+
+La qualification comprend l'encodage d'un vrai GIF boomerang avec fonds recomposés, le suivi sur des images synthétiques, le chargement d'image locale via double de navigateur et la préservation des sources. Le suivi des personnes réelles, les performances et le rendu sur Android restent à qualifier.

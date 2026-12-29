@@ -17,7 +17,7 @@ for(const style of Object.keys(subject.styles)){
   const c={...cfg,style},out=subject.apply(input.slice(),w,h,mask,c);
   assert.deepEqual(out.subarray(foreground,foreground+4),input.subarray(foreground,foreground+4),style);
   if(style==='transparent'){assert.equal(out[background+3],0);assert.deepEqual(out.subarray(background,background+3),input.subarray(background,background+3));}
-  else {assert.equal(out[background+3],255);if(style==='none')assert.deepEqual(out,input);else if(style!=='blur')assert.notDeepEqual(out.subarray(background,background+3),input.subarray(background,background+3),style);}
+  else {assert.equal(out[background+3],255);if(style==='none'||style==='image')assert.deepEqual(out,input);else if(style!=='blur')assert.notDeepEqual(out.subarray(background,background+3),input.subarray(background,background+3),style);}
 }
 const solid=subject.apply(input.slice(),w,h,mask,cfg);assert.deepEqual([...solid.subarray(background,background+4)],[17,34,51,255]);
 assert.deepEqual(subject.apply(input.slice(),w,h,mask,{...cfg,strength:0}),input);
@@ -27,7 +27,7 @@ const html=fs.readFileSync(require('node:path').join(__dirname,'../index.html'),
 const original=new Blob(['original-bytes'],{type:'image/jpeg'}),item={name:'SnapTempo-photo-test.jpg',originalBlob:original,blob:original,url:'blob:original',config:fx.normalize(),subject:subject.normalize()},elements=new Map();let pixels,changes=0;
 const $=id=>{if(!elements.has(id))elements.set(id,{open:true});return elements.get(id);};
 const canvas={getContext:()=>({drawImage(){},getImageData(){return{data:input.slice()};},putImageData(image){pixels=image.data.slice();}}),toBlob:(fn,type)=>fn(new Blob([pixels],{type}))};
-const ctx=vm.createContext({SnapEffects:fx,SnapSubject:subject,editConfig:fx.normalize(),editSubject:subject.normalize({...cfg,style:'transparent'}),editSource:{width:w,height:h},current:item,editRevision:0,guideMode:false,URL:{createObjectURL:()=>('blob:'+ ++changes),revokeObjectURL(){}},$,document:{createElement:()=>canvas},getSubjectMask:()=>mask,editMessage(){},exportReady(){},wait:()=>Promise.resolve(),renderGallery(){},shareAvailability(){},setSelection(){},updateSubjectPanel(){}});
+const ctx=vm.createContext({SnapEffects:fx,SnapSubject:subject,editConfig:fx.normalize(),editSubject:subject.normalize({...cfg,style:'transparent'}),editBackground:null,editSource:{width:w,height:h},current:item,editRevision:0,guideMode:false,URL:{createObjectURL:()=>('blob:'+ ++changes),revokeObjectURL(){}},$,document:{createElement:()=>canvas},getSubjectMask:()=>mask,editMessage(){},exportReady(){},wait:()=>Promise.resolve(),renderGallery(){},shareAvailability(){},setSelection(){},updateSubjectPanel(){}});
 vm.runInContext(code,ctx);
 (async()=>{await vm.runInContext('renderEdited()',ctx);assert.equal(item.blob.type,'image/png');assert.match(item.name,/\.png$/);assert.equal(pixels[background+3],0);assert.equal(item.originalBlob,original);
 ctx.editSubject=subject.normalize();await vm.runInContext('renderEdited()',ctx);assert.equal(item.blob,original);assert.match(item.name,/\.jpg$/);assert.deepEqual(input,saved);
