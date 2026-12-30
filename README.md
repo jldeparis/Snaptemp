@@ -142,3 +142,7 @@ En mode Photo ou Selfie, chargez et affichez une référence, puis appuyez sur *
 Le mode Auto ne modifie pas le réglage du retardateur : il le contourne uniquement pour la prise automatique afin de conserver le cadrage détecté. Il reste désarmé après la capture, après 30 secondes sans résultat, en cas de changement de contexte (caméra, zoom, référence, mode, dialogue, arrière-plan) ou lorsque l'utilisateur l'annule. Aucune capture automatique en mode GIF ni en démonstration. La prise manuelle conserve son comportement. Le traitement reste entièrement local et fonctionne hors ligne avec le cache PWA disponible.
 
 Les seuils sont à valider sur téléphone et avec des scènes réelles ; la mesure de stabilité échantillonne les images et ne garantit ni l'absence de mouvement entre observations ni la netteté de la photo.
+
+## Correction 0.20.1 — Accès à l'aide
+
+La page de référence propose désormais **Utiliser avec aide au cadrage** pour activer directement la comparaison. Le bouton **Aide au cadrage** (ou **Aide activée**) dispose de son propre groupe de commandes dans le viseur, avec Auto lorsque celui-ci est disponible. La version de l'interface est affichée dans les réglages indépendamment de la version du cache hors connexion.

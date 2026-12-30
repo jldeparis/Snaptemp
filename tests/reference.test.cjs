@@ -36,7 +36,7 @@ assert.equal(zoom.scale,2);assert.equal(zoom.angle,90);assert.equal(zoom.x,0);as
 
 const $=id=>{if(!nodes.has(id))nodes.set(id,{style:{},classList:{toggle(){}},setAttribute(){},addEventListener(){},showModal(){this.open=true;},close(){this.open=false;},click(){this.clicked=true;},getContext(){return {drawImage(){},createImageData:(w,h)=>({data:new Uint8ClampedArray(w*h*4)}),putImageData(p){drew=p;painted.set(id,p.data.slice());}}}});return nodes.get(id);};
 Object.assign($('cameraView'),{clientWidth:400,clientHeight:800});
-const ctx=vm.createContext({$,SnapReference:R,SnapSubject:S,Worker,ArrayBuffer,Uint8Array,busy:false,starting:false,stream:null,prefs:{mode:'photo'},setTimeout:(fn,delay)=>{timers.set(++timerId,{fn,delay});return timerId;},clearTimeout:id=>timers.delete(id),video:{videoWidth:400,videoHeight:300,addEventListener(){}},demoCanvas:{width:640,height:480},demo:false,hasSource:()=>true,localStorage:{getItem:k=>storage.get(k),setItem:(k,v)=>storage.set(k,v)},window:{addEventListener(){}},URL:{createObjectURL:()=>'blob:ref',revokeObjectURL:()=>revoked++},Image:class{naturalWidth=w;naturalHeight=h;async decode(){}},document:{createElement:()=>({getContext:()=>({drawImage(){},getImageData:(x,y,w,h)=>({data:w===320?new Uint8ClampedArray(320*320*4):rgba})})})}});
+const ctx=vm.createContext({$,SnapReference:R,SnapSubject:S,Worker,ArrayBuffer,Uint8Array,busy:false,starting:false,stream:null,prefs:{mode:'photo'},setTimeout:(fn,delay)=>{timers.set(++timerId,{fn,delay});return timerId;},clearTimeout:id=>timers.delete(id),video:{videoWidth:400,videoHeight:300,addEventListener(){}},demoCanvas:{width:640,height:480},demo:false,hasSource:()=>true,localStorage:{getItem:k=>storage.get(k),setItem:(k,v)=>storage.set(k,v)},window:{addEventListener(){}},URL:{createObjectURL:()=>'blob:ref',revokeObjectURL:()=>revoked++},Image:class{naturalWidth=w;naturalHeight=h;async decode(){}},document:{visibilityState:'visible',querySelector:()=>$('referenceEditor').open?{}:null,createElement:()=>({getContext:()=>({drawImage(){},getImageData:(x,y,w,h)=>({data:w===320?new Uint8ClampedArray(320*320*4):rgba})})})}});
 vm.runInContext(block,ctx);
 (async()=>{
   assert.equal($('referenceOpacity').value,50);
@@ -52,6 +52,10 @@ vm.runInContext(block,ctx);
   assert.deepEqual($('referenceCanvas').style,{left:'0px',top:'250px',width:'400px',height:'300px',opacity:'0.5',transform:'rotate(0deg)'});
   assert.equal($('referenceMode').value,'ai');assert.ok(lastWorker);
   assert.equal($('referenceEmpty').hidden,true);assert.equal($('referenceFooter').hidden,false);
+  $('useReferenceWithHelp').onclick();assert.equal($('referenceEditor').open,false);assert.equal($('alignmentActions').hidden,false);assert.equal($('alignmentAssist').textContent,'Aide activée');
+  $('alignmentAssist').onclick();assert.equal($('alignmentAssist').textContent,'Aide au cadrage');
+  $('openReference').onclick();$('useReference').onclick();assert.equal($('alignmentAssist').textContent,'Aide au cadrage');
+  $('openReference').onclick();
   assert.equal($('referenceOriginal').hidden,false);assert.equal($('referencePreview').hidden,false);assert.deepEqual(painted.get('referencePreview'),painted.get('referenceCanvas'));
   $('referenceViewOriginal').onclick();assert.equal($('referencePreview').hidden,true);assert.equal($('referenceOriginal').style.opacity,'1');
   $('referenceViewLayer').onclick();assert.equal($('referenceOriginal').hidden,true);assert.equal($('referencePreview').hidden,false);
