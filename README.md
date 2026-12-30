@@ -118,3 +118,11 @@ Le cache PWA comprend les quatre ressources IA (environ 25,4 Mo). Il vérifie le
 La page de capture applique une politique CSP interdisant les connexions HTTP externes depuis la page, les scripts externes et les objets embarqués. Le worker IA pointe uniquement vers les assets locaux. Cette politique n'est pas une garantie contre les fonctions de synchronisation d'Android ou les partages volontaires ; elle ne s'applique pas aux autres pages indépendantes du site ni à l'intégralité du navigateur. Les photos et GIF restent locaux et les captures non exportées ne sont pas ajoutées au cache.
 
 **Test sur Pixel :** attendre la confirmation du cache complet, couper Wi-Fi et réseau mobile, relancer l'application installée, importer une référence et sélectionner Silhouette IA. Vérifier le résultat sans connexion. `node tests/reference-ai-real.cjs` exécute le modèle et le vrai moteur WASM depuis les ressources embarquées, dans un environnement worker reproduit par Node et sans autoriser d'URL externe.
+
+## Nouveauté 0.18.0 — Galerie et retouches
+
+La galerie dispose de miniatures agrandies, d'un compteur et de trois filtres : Tout, Photos (selfies compris), GIF. La barre de retouche permet le retour direct à la galerie, le passage à la capture précédente ou suivante dans le filtre actif et la comparaison avec l'original. Un balayage horizontal sur l'aperçu reproduit la navigation. Les commandes de navigation sont mises en attente pendant un rendu ou le marquage du sujet.
+
+Le bouton Original/Retouche affiche alternativement le fichier original et la dernière version calculée, sans modifier les pixels ni la configuration d'effet. Les commandes d'export sont désactivées pendant la consultation de l'original pour éviter toute confusion ; la sélection d'un nouvel effet revient au rendu retouché. Une suppression demande confirmation et ne supprime pas les fichiers déjà exportés.
+
+Les effets et animations non neutres peuvent être ajoutés ou retirés des favoris. Les catégories Favoris effets et (pour les GIF) Favoris animations offrent un accès rapide à ces sélections. Seuls leurs identifiants sont enregistrés dans le stockage local du navigateur ; les médias restent dans la mémoire de session comme auparavant. Les photos à conserver doivent être exportées. Le modèle IA et la politique de confidentialité de la version 0.17.0 restent inchangés.

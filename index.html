@@ -1,7 +1,7 @@
 <!doctype html>
 <html lang="fr">
 <head>
-<meta charset="utf-8"><meta http-equiv="Content-Security-Policy" content="default-src 'self'; script-src 'self' 'unsafe-inline' 'wasm-unsafe-eval'; style-src 'self' 'unsafe-inline'; img-src 'self' blob: data:; media-src 'self' blob: data:; connect-src 'self'; worker-src 'self' blob:; object-src 'none'; frame-src 'none'; base-uri 'self'; form-action 'none'"><meta name="viewport" content="width=device-width, initial-scale=1, viewport-fit=cover"><meta name="theme-color" content="#101114"><meta name="description" content="Photos, selfies et GIF avec retardateur, sans transfert de données."><meta name="snaptempo-version" content="0.17.0"><link rel="manifest" href="manifest.webmanifest"><link rel="icon" type="image/png" href="icons/icon-192.png"><link rel="apple-touch-icon" href="icons/icon-192.png"><script defer src="pwa.js?v=0.17.0"></script><title>SnapTempo</title><style>:root{color-scheme:dark;--bg:#101114;--panel:#1b1d22;--line:#34363f;--muted:#a9abb5;--accent:#d9fb76;--ink:#131713;font-family:system-ui,-apple-system,sans-serif}*{box-sizing:border-box}body{margin:0;background:#08090b;color:#f5f5f7;min-height:100dvh}button,select{font:inherit}button{cursor:pointer;color:inherit;border:0;background:none;min-height:44px;touch-action:manipulation}button:disabled{opacity:.42;cursor:default}button:focus-visible,select:focus-visible,input:focus-visible{outline:2px solid var(--accent);outline-offset:3px}[hidden]{display:none!important}.app{max-width:570px;min-height:100dvh;margin:auto;background:var(--bg);display:flex;flex-direction:column;padding: max(10px,env(safe-area-inset-top)) 16px max(12px,env(safe-area-inset-bottom));gap:14px}header{display:flex;align-items:center;justify-content:space-between;min-height:50px}.brand{display:flex;align-items:center;gap:10px;font-size:23px;font-weight:760;letter-spacing:-1px}.brand-mark{width:24px;height:24px;border:3px solid var(--accent);border-radius:8px;position:relative}.brand-mark:after{content:'';position:absolute;inset:5px;border:2px solid var(--accent);border-radius:50%}.accent{color:var(--accent)}.icon-button{width:44px;height:44px;background:var(--panel);border-radius:50%;font-size:23px;display:grid;place-items:center}.viewfinder{position:relative;overflow:hidden;border-radius:22px;border:1px solid var(--line);background:#191b20;min-height:300px;aspect-ratio:3/4;max-height:58dvh;flex:1;isolation:isolate}video{position:absolute;width:100%;height:100%;object-fit:contain;background:#090a0d;display:none}video.active{display:block}video.mirrored{transform:scaleX(-1)}.placeholder{position:absolute;inset:0;display:flex;align-items:center;justify-content:center;flex-direction:column;text-align:center;padding:45px 20px;background:radial-gradient(ellipse at 50% 30%,#30343b,#181a1f 65%)}.placeholder h1{font-size:22px;letter-spacing:-.5px;margin:18px 0 0}.placeholder p{color:var(--muted);font-size:14px;margin:8px 0 22px}.camera-symbol{width:74px;height:56px;border:2px solid #9caca0;border-radius:13px;position:relative;display:grid;place-items:center}.camera-symbol:before{content:'';width:24px;height:9px;border:2px solid #9caca0;border-bottom:0;border-radius:5px 5px 0 0;position:absolute;top:-10px;left:8px}.camera-symbol i{width:30px;height:30px;border:2px solid var(--accent);border-radius:50%}.primary,.secondary,.danger{border-radius:13px;padding:12px 18px;font-weight:650}.primary{background:var(--accent);color:var(--ink)}.secondary{background:var(--panel);border:1px solid var(--line)}.danger{color:#ffadb4;background:#3a2329}.top-overlay,.bottom-overlay{position:absolute;left:12px;right:12px;display:flex;align-items:center;justify-content:space-between;gap:8px;z-index:2}.top-overlay{top:12px;justify-content:flex-end}.top-overlay .tag:first-child{margin-right:auto}.bottom-overlay{bottom:12px}.tag,#status{background:#101114cf;border:1px solid #ffffff20;border-radius:20px;padding:8px 12px;font-size:12px;backdrop-filter:blur(8px)}.tag{min-height:38px}.flip{display:flex;align-items:center;gap:5px}.countdown{position:absolute;inset:0;display:grid;place-items:center;background:#0005;font-size:clamp(72px,23vw,130px);font-weight:800;color:white;text-shadow:0 3px 22px #000;z-index:3;pointer-events:none}.recording{position:absolute;top:64px;left:50%;transform:translateX(-50%);white-space:nowrap;background:#141519d9;padding:9px 13px;border-radius:20px;font-size:13px;display:flex;align-items:center;gap:8px;z-index:3}.recording span{height:9px;width:9px;background:#ff5252;border-radius:50%}.flash{position:absolute;inset:0;pointer-events:none;opacity:0;background:white;z-index:4}.flash.on{animation:flash .2s ease-out}@keyframes flash{0%{opacity:.85}100%{opacity:0}}.controls{display:flex;flex-direction:column;gap:16px}.mode{display:grid;grid-template-columns:repeat(3,1fr);background:var(--panel);border:1px solid var(--line);padding:4px;border-radius:15px;gap:4px}.mode button{border-radius:11px;font-weight:650;color:var(--muted)}.mode button.active{background:var(--accent);color:var(--ink)}.shutter-row{display:flex;align-items:center;justify-content:space-around;gap:10px}.shutter{display:grid;place-items:center;width:79px;height:79px;border:2px solid #f4f4f5;border-radius:50%;padding:5px}.shutter span{width:100%;height:100%;border-radius:50%;background:#f4f4f5}.shutter.gif span{background:#ff6267}.shutter:active:not(:disabled){transform:scale(.94)}.gallery-button,.sound-button{display:grid;justify-items:center;gap:5px;min-width:68px}.thumbnail,.sound-button>span{display:grid;place-items:center;width:45px;height:45px;border:1px solid var(--line);border-radius:12px;background:var(--panel);overflow:hidden;font-size:23px}.thumbnail img{width:100%;height:100%;object-fit:cover}small,.hint,footer{font-size:12px;color:var(--muted)}.hint,footer{text-align:center;margin:0}footer{margin-top:auto;padding:3px 0}dialog{border:1px solid var(--line);border-radius:20px;background:#1a1c21;color:#f5f5f7;width:min(92vw,480px);max-height:90dvh;padding:18px;overflow:auto}dialog::backdrop{background:#000b;backdrop-filter:blur(4px)}.dialog-head{display:flex;justify-content:space-between;align-items:center;margin-bottom:12px}h2{font-size:21px;margin:0}dialog label{display:flex;align-items:center;justify-content:space-between;gap:14px;margin:15px 0;font-size:14px}select{background:#292c32;color:#fff;padding:9px;border:1px solid var(--line);border-radius:9px;min-width:115px}dialog .check{justify-content:flex-start}.check input{accent-color:var(--accent);width:20px;height:20px}.muted{color:var(--muted);font-size:13px;line-height:1.5}.captures{display:grid;grid-template-columns:repeat(2,minmax(0,1fr));gap:10px}.capture-card{display:flex;flex-direction:column;align-items:stretch;text-align:left;background:#262930;border-radius:12px;padding:7px;gap:6px;overflow:hidden}.capture-card img{width:100%;aspect-ratio:1;object-fit:cover;border-radius:7px}.capture-card small{padding:0 4px 4px}.empty{grid-column:1/-1;text-align:center;padding:24px;color:var(--muted)}#previewImage{width:100%;max-height:57dvh;object-fit:contain;background:#08090b;border-radius:12px}.preview-actions{display:flex;flex-wrap:wrap;gap:8px;margin-top:12px}.preview-actions button{flex:1}@media(max-height:680px){.app{gap:9px}.viewfinder{min-height:230px;max-height:48dvh}.controls{gap:10px}.shutter{width:65px;height:65px}}@media(min-width:650px){.app{padding:20px 24px;min-height:100dvh}.viewfinder{max-height:55dvh}}
+<meta charset="utf-8"><meta http-equiv="Content-Security-Policy" content="default-src 'self'; script-src 'self' 'unsafe-inline' 'wasm-unsafe-eval'; style-src 'self' 'unsafe-inline'; img-src 'self' blob: data:; media-src 'self' blob: data:; connect-src 'self'; worker-src 'self' blob:; object-src 'none'; frame-src 'none'; base-uri 'self'; form-action 'none'"><meta name="viewport" content="width=device-width, initial-scale=1, viewport-fit=cover"><meta name="theme-color" content="#101114"><meta name="description" content="Photos, selfies et GIF avec retardateur, sans transfert de données."><meta name="snaptempo-version" content="0.18.0"><link rel="manifest" href="manifest.webmanifest"><link rel="icon" type="image/png" href="icons/icon-192.png"><link rel="apple-touch-icon" href="icons/icon-192.png"><script defer src="pwa.js?v=0.18.0"></script><title>SnapTempo</title><style>:root{color-scheme:dark;--bg:#101114;--panel:#1b1d22;--line:#34363f;--muted:#a9abb5;--accent:#d9fb76;--ink:#131713;font-family:system-ui,-apple-system,sans-serif}*{box-sizing:border-box}body{margin:0;background:#08090b;color:#f5f5f7;min-height:100dvh}button,select{font:inherit}button{cursor:pointer;color:inherit;border:0;background:none;min-height:44px;touch-action:manipulation}button:disabled{opacity:.42;cursor:default}button:focus-visible,select:focus-visible,input:focus-visible{outline:2px solid var(--accent);outline-offset:3px}[hidden]{display:none!important}.app{max-width:570px;min-height:100dvh;margin:auto;background:var(--bg);display:flex;flex-direction:column;padding: max(10px,env(safe-area-inset-top)) 16px max(12px,env(safe-area-inset-bottom));gap:14px}header{display:flex;align-items:center;justify-content:space-between;min-height:50px}.brand{display:flex;align-items:center;gap:10px;font-size:23px;font-weight:760;letter-spacing:-1px}.brand-mark{width:24px;height:24px;border:3px solid var(--accent);border-radius:8px;position:relative}.brand-mark:after{content:'';position:absolute;inset:5px;border:2px solid var(--accent);border-radius:50%}.accent{color:var(--accent)}.icon-button{width:44px;height:44px;background:var(--panel);border-radius:50%;font-size:23px;display:grid;place-items:center}.viewfinder{position:relative;overflow:hidden;border-radius:22px;border:1px solid var(--line);background:#191b20;min-height:300px;aspect-ratio:3/4;max-height:58dvh;flex:1;isolation:isolate}video{position:absolute;width:100%;height:100%;object-fit:contain;background:#090a0d;display:none}video.active{display:block}video.mirrored{transform:scaleX(-1)}.placeholder{position:absolute;inset:0;display:flex;align-items:center;justify-content:center;flex-direction:column;text-align:center;padding:45px 20px;background:radial-gradient(ellipse at 50% 30%,#30343b,#181a1f 65%)}.placeholder h1{font-size:22px;letter-spacing:-.5px;margin:18px 0 0}.placeholder p{color:var(--muted);font-size:14px;margin:8px 0 22px}.camera-symbol{width:74px;height:56px;border:2px solid #9caca0;border-radius:13px;position:relative;display:grid;place-items:center}.camera-symbol:before{content:'';width:24px;height:9px;border:2px solid #9caca0;border-bottom:0;border-radius:5px 5px 0 0;position:absolute;top:-10px;left:8px}.camera-symbol i{width:30px;height:30px;border:2px solid var(--accent);border-radius:50%}.primary,.secondary,.danger{border-radius:13px;padding:12px 18px;font-weight:650}.primary{background:var(--accent);color:var(--ink)}.secondary{background:var(--panel);border:1px solid var(--line)}.danger{color:#ffadb4;background:#3a2329}.top-overlay,.bottom-overlay{position:absolute;left:12px;right:12px;display:flex;align-items:center;justify-content:space-between;gap:8px;z-index:2}.top-overlay{top:12px;justify-content:flex-end}.top-overlay .tag:first-child{margin-right:auto}.bottom-overlay{bottom:12px}.tag,#status{background:#101114cf;border:1px solid #ffffff20;border-radius:20px;padding:8px 12px;font-size:12px;backdrop-filter:blur(8px)}.tag{min-height:38px}.flip{display:flex;align-items:center;gap:5px}.countdown{position:absolute;inset:0;display:grid;place-items:center;background:#0005;font-size:clamp(72px,23vw,130px);font-weight:800;color:white;text-shadow:0 3px 22px #000;z-index:3;pointer-events:none}.recording{position:absolute;top:64px;left:50%;transform:translateX(-50%);white-space:nowrap;background:#141519d9;padding:9px 13px;border-radius:20px;font-size:13px;display:flex;align-items:center;gap:8px;z-index:3}.recording span{height:9px;width:9px;background:#ff5252;border-radius:50%}.flash{position:absolute;inset:0;pointer-events:none;opacity:0;background:white;z-index:4}.flash.on{animation:flash .2s ease-out}@keyframes flash{0%{opacity:.85}100%{opacity:0}}.controls{display:flex;flex-direction:column;gap:16px}.mode{display:grid;grid-template-columns:repeat(3,1fr);background:var(--panel);border:1px solid var(--line);padding:4px;border-radius:15px;gap:4px}.mode button{border-radius:11px;font-weight:650;color:var(--muted)}.mode button.active{background:var(--accent);color:var(--ink)}.shutter-row{display:flex;align-items:center;justify-content:space-around;gap:10px}.shutter{display:grid;place-items:center;width:79px;height:79px;border:2px solid #f4f4f5;border-radius:50%;padding:5px}.shutter span{width:100%;height:100%;border-radius:50%;background:#f4f4f5}.shutter.gif span{background:#ff6267}.shutter:active:not(:disabled){transform:scale(.94)}.gallery-button,.sound-button{display:grid;justify-items:center;gap:5px;min-width:68px}.thumbnail,.sound-button>span{display:grid;place-items:center;width:45px;height:45px;border:1px solid var(--line);border-radius:12px;background:var(--panel);overflow:hidden;font-size:23px}.thumbnail img{width:100%;height:100%;object-fit:cover}small,.hint,footer{font-size:12px;color:var(--muted)}.hint,footer{text-align:center;margin:0}footer{margin-top:auto;padding:3px 0}dialog{border:1px solid var(--line);border-radius:20px;background:#1a1c21;color:#f5f5f7;width:min(92vw,480px);max-height:90dvh;padding:18px;overflow:auto}dialog::backdrop{background:#000b;backdrop-filter:blur(4px)}.dialog-head{display:flex;justify-content:space-between;align-items:center;margin-bottom:12px}h2{font-size:21px;margin:0}dialog label{display:flex;align-items:center;justify-content:space-between;gap:14px;margin:15px 0;font-size:14px}select{background:#292c32;color:#fff;padding:9px;border:1px solid var(--line);border-radius:9px;min-width:115px}dialog .check{justify-content:flex-start}.check input{accent-color:var(--accent);width:20px;height:20px}.muted{color:var(--muted);font-size:13px;line-height:1.5}.captures{display:grid;grid-template-columns:repeat(2,minmax(0,1fr));gap:10px}.capture-card{display:flex;flex-direction:column;align-items:stretch;text-align:left;background:#262930;border-radius:12px;padding:7px;gap:6px;overflow:hidden}.capture-card img{width:100%;aspect-ratio:1;object-fit:cover;border-radius:7px}.capture-card small{padding:0 4px 4px}.empty{grid-column:1/-1;text-align:center;padding:24px;color:var(--muted)}#previewImage{width:100%;max-height:57dvh;object-fit:contain;background:#08090b;border-radius:12px}.preview-actions{display:flex;flex-wrap:wrap;gap:8px;margin-top:12px}.preview-actions button{flex:1}@media(max-height:680px){.app{gap:9px}.viewfinder{min-height:230px;max-height:48dvh}.controls{gap:10px}.shutter{width:65px;height:65px}}@media(min-width:650px){.app{padding:20px 24px;min-height:100dvh}.viewfinder{max-height:55dvh}}
 
 #demoCanvas{position:absolute;inset:0;width:100%;height:100%;object-fit:contain;background:#090a0d}.local-note{font-size:12px;line-height:1.45;color:#c3c6cf;margin:0;text-align:center}.local-tools{display:flex;flex-wrap:wrap;justify-content:center;gap:7px}.local-tools button{border:1px solid #52565f;background:#25282e;font-size:12px;border-radius:12px;padding:8px 11px}.placeholder{padding:42px 14px}.placeholder p{margin:8px 0 15px}.placeholder h1{margin-top:12px}.placeholder .camera-symbol{width:55px;height:42px}.placeholder .camera-symbol i{width:23px;height:23px}.placeholder .local-tools{margin-top:9px}.diagnostic{font-size:11px;color:#c3c6cf;margin:8px 0 0;max-width:290px}.camera-symbol{flex-shrink:0}@media(max-height:680px){.placeholder .camera-symbol{display:none}.placeholder h1{font-size:18px}.placeholder p{margin:4px 0 8px}.placeholder{padding:25px 10px}.placeholder .local-tools{margin-top:5px}}
 
@@ -225,6 +225,30 @@
 .app.capturing #captureGrid,.app.capturing #liveZoom{visibility:hidden;pointer-events:none}
 @media (max-width:330px){.app header .top-overlay{gap:2px}.app header .top-overlay .flip{min-width:54px;padding:0 5px}}
 @media (orientation:landscape) and (max-height:300px){#liveZoomStops button,#liveZoomValue{min-height:38px}}
+/* Capture browsing and non-destructive comparison. */
+#gallery .dialog-head{display:flex;justify-content:space-between}
+#gallery[open]{width:min(96vw,920px);max-width:100%;padding:12px;max-height:94dvh}
+#galleryFilters{display:grid;grid-template-columns:repeat(3,minmax(0,1fr));gap:4px;margin:6px 0 10px}
+#galleryFilters button{min-height:44px;border-radius:12px;background:#282c32;color:#e3e5e8;font-size:13px;font-weight:650}
+#galleryFilters button.active{background:var(--accent);color:var(--ink)}
+#gallery .captures{grid-template-columns:repeat(2,minmax(0,1fr));gap:8px}
+#gallery .capture-card{padding:0;overflow:hidden;text-align:left;border-radius:12px;position:relative;background:#141519}
+#gallery .capture-card img{display:block;width:100%;aspect-ratio:4/3;object-fit:cover;max-height:none;border-radius:0}
+#gallery .capture-card small{padding:5px 8px;display:block;font-size:12px}
+#preview .preview-navigation{display:grid;grid-template-columns:auto 44px minmax(32px,1fr) 44px auto 44px;align-items:center;gap:3px;min-width:0;margin:0 0 8px;justify-content:stretch}
+#previewTitle.visually-hidden{position:absolute;width:1px;height:1px;padding:0;overflow:hidden;clip-path:inset(50%);white-space:nowrap}
+#preview .preview-navigation button{min-height:44px;padding:0 5px;font-size:12px;white-space:nowrap}
+#preview .preview-navigation .icon-button{width:44px;font-size:23px}
+#previewPosition{font-size:12px;font-variant-numeric:tabular-nums;text-align:center;white-space:nowrap;color:var(--muted)}
+#compareOriginal.active{border-color:var(--accent);color:var(--accent)}
+#previewImage{touch-action:pan-y pinch-zoom}
+#preview .edit-heading{gap:4px;flex-wrap:wrap}
+#preview .edit-heading select{flex:1 1 98px;max-width:none;min-width:0}
+#preview .edit-heading button{font-size:12px;min-height:44px;padding:4px 7px;white-space:nowrap}
+#favoriteEffect.active{color:var(--accent);border-color:var(--accent)}
+#effectGallery .empty,#captures .empty{grid-column:1/-1;text-align:center;color:var(--muted);font-size:13px;padding:12px}
+@media (min-width:600px){#gallery .captures{grid-template-columns:repeat(auto-fill,minmax(170px,1fr))}}
+@media (max-width:360px){#preview[open]{width:100%;max-width:100%;padding-inline:7px}#preview .preview-navigation{gap:1px}#preview .preview-navigation button{font-size:11px;padding:0 4px}}
 </style>
 </head>
 <body>
@@ -276,8 +300,8 @@
   <div id="referenceFooter" class="reference-footer" hidden><button id="changeReference" class="secondary">Changer de photo</button><button id="useReference" class="primary">Utiliser</button></div>
   <input id="referenceFile" type="file" accept="image/*" hidden>
 </dialog>
-<dialog id="gallery"><div class="dialog-head"><h2>Captures</h2><button data-close="gallery" class="icon-button" aria-label="Fermer">×</button></div><div id="captures" class="captures"></div></dialog>
-<dialog id="preview" class="editor"><div class="dialog-head"><h2 id="previewTitle">Retouche</h2><button data-close="preview" class="icon-button" aria-label="Fermer">×</button></div><img id="previewImage" alt="Aperçu de la capture"><canvas id="subjectGuide" aria-label="Marquer le sujet et le fond sur la photo" hidden></canvas><div class="edit-section" id="editSection"><div class="edit-heading"><select id="effectCategory" aria-label="Catégorie d’effets"></select><button id="randomEffect" class="subtle">Surprise</button></div><div id="effectGallery" class="edit-grid" role="group" aria-label="Galerie des effets"></div><div id="subjectPanel" class="subject-panel" hidden>
+<dialog id="gallery"><div class="dialog-head"><h2 id="galleryTitle">Captures</h2><button data-close="gallery" class="icon-button" aria-label="Fermer">×</button></div><div id="galleryFilters" role="group" aria-label="Filtrer les captures"><button type="button" data-gallery-filter="all" aria-pressed="true" class="active">Tout</button><button type="button" data-gallery-filter="photo" aria-pressed="false">Photos</button><button type="button" data-gallery-filter="gif" aria-pressed="false">GIF</button></div><div id="captures" class="captures"></div></dialog>
+<dialog id="preview" class="editor" aria-labelledby="previewTitle"><div class="dialog-head preview-navigation"><h2 id="previewTitle" class="visually-hidden">Retouche</h2><button id="backToGallery" class="secondary">Galerie</button><button id="previousCapture" class="icon-button" aria-label="Capture précédente">‹</button><span id="previewPosition" aria-live="polite">1/1</span><button id="nextCapture" class="icon-button" aria-label="Capture suivante">›</button><button id="compareOriginal" class="secondary" aria-pressed="false">Original</button><button data-close="preview" class="icon-button" aria-label="Fermer">×</button></div><img id="previewImage" alt="Aperçu de la capture"><canvas id="subjectGuide" aria-label="Marquer le sujet et le fond sur la photo" hidden></canvas><div class="edit-section" id="editSection"><div class="edit-heading"><select id="effectCategory" aria-label="Catégorie d’effets"></select><button id="favoriteEffect" class="secondary" aria-pressed="false" disabled>Favori +</button><button id="randomEffect" class="subtle">Surprise</button></div><div id="effectGallery" class="edit-grid" role="group" aria-label="Galerie des effets"></div><div id="subjectPanel" class="subject-panel" hidden>
 <label>Fond<select id="subjectStyle"></select></label>
 <div id="subjectImageRow" hidden><button id="pickSubjectImage" class="secondary">Choisir une image de fond</button><input id="subjectImageFile" type="file" accept="image/*" hidden></div><div id="subjectColorRow" hidden><label>Couleur<input id="subjectColor" type="color" value="#273b74"></label></div>
 <label id="subjectStrengthRow">Intensité<input id="subjectStrength" type="range" min="0" max="100" value="100"><output id="subjectStrengthValue">100 %</output></label>
@@ -487,7 +511,7 @@ function beep(high=false){if(!prefs.sound||!audio||audio.state!=='running')retur
 function captureCanvas(maxSize){const w=demo?demoCanvas.width:video.videoWidth,h=demo?demoCanvas.height:video.videoHeight;if(!w||!h)throw new Error('Camera not ready');const scale=Math.min(1,maxSize/Math.max(w,h));const canvas=document.createElement('canvas');canvas.width=Math.max(1,Math.round(w*scale));canvas.height=Math.max(1,Math.round(h*scale));return canvas;}
 function draw(canvas){const ctx=canvas.getContext('2d',{willReadFrequently:prefs.mode==='gif'});ctx.save();if(!demo&&facing==='user'&&prefs.mirror){ctx.translate(canvas.width,0);ctx.scale(-1,1);}ctx.drawImage(demo?demoCanvas:video,0,0,canvas.width,canvas.height);ctx.restore();return ctx;}
 function stamp(){return new Date().toISOString().replace(/[:.]/g,'-');}
-function addCapture(blob,mode,raw=null){const ext=mode==='gif'?'gif':'jpg';const item={blob,originalBlob:blob,raw,config:SnapEffects.normalize(),mode,url:URL.createObjectURL(blob),name:`SnapTempo-${mode}-${stamp()}.${ext}`};captures.unshift(item);renderGallery();showCapture(item);}
+function addCapture(blob,mode,raw=null){const ext=mode==='gif'?'gif':'jpg';const item={blob,originalBlob:blob,raw,config:SnapEffects.normalize(),mode,url:URL.createObjectURL(blob),name:`SnapTempo-${mode}-${stamp()}.${ext}`};captures.unshift(item);galleryFilter='all';renderGallery();showCapture(item);}
 async function take(){
   if(busy||!hasSource()||(!demo&&!video.videoWidth))return;busy=true;const id=++token;refresh();const active=()=>id===token&&hasSource();
   if(prefs.sound){try{audio=audio||new (window.AudioContext||window.webkitAudioContext)();audio.resume().catch(()=>{});}catch{}}
@@ -506,15 +530,78 @@ async function take(){
   finally{busy=false;$('countdown').hidden=true;$('recording').hidden=true;refresh();}
 }
 function cancel(){if(!busy)return;token++;$('countdown').hidden=true;$('recording').hidden=true;status('Capture annulée');}
-function renderGallery(){const container=$('captures');container.replaceChildren();$('thumbnail').replaceChildren();if(captures.length){const thumb=new Image();thumb.src=captures[0].url;thumb.alt='';$('thumbnail').append(thumb);}else{$('thumbnail').textContent='▧';const empty=document.createElement('p');empty.className='empty';empty.textContent='Aucune capture pour le moment.';container.append(empty);}
-  for(const item of captures){const b=document.createElement('button');b.className='capture-card';const image=new Image();image.src=item.url;image.alt=item.mode==='gif'?'GIF animé':'Photo';const label=document.createElement('small');label.textContent=item.mode==='gif'?'GIF':item.mode==='selfie'?'Selfie':'Photo';b.append(image,label);b.addEventListener('click',()=>{$('gallery').close();showCapture(item);});container.append(b);}}
+let galleryFilter='all',comparisonUrl='';
+function filterCaptures(items,filter){return items.filter(item=>filter==='all'||(filter==='gif'?item.mode==='gif':item.mode!=='gif'));}
+function galleryItems(){const visible=filterCaptures(captures,galleryFilter);return current&&!visible.includes(current)?captures:visible;}
+function renderGallery(){
+  const container=$('captures'),visible=filterCaptures(captures,galleryFilter);container.replaceChildren();$('thumbnail').replaceChildren();
+  $('galleryTitle').textContent='Captures ('+captures.length+')';
+  for(const button of document.querySelectorAll('[data-gallery-filter]')){const active=button.dataset.galleryFilter===galleryFilter;button.classList.toggle('active',active);button.setAttribute('aria-pressed',String(active));}
+  if(captures.length){const thumb=new Image();thumb.src=captures[0].url;thumb.alt='';$('thumbnail').append(thumb);}else $('thumbnail').textContent='▧';
+  if(!visible.length){const empty=document.createElement('p');empty.className='empty';empty.textContent=captures.length?'Aucune capture de ce type.':'Aucune capture pour le moment.';container.append(empty);}
+  for(const item of visible){
+    const b=document.createElement('button');b.className='capture-card';const image=new Image();image.src=item.url;image.alt='';image.loading='lazy';image.decoding='async';
+    const label=document.createElement('small');label.textContent=item.mode==='gif'?'GIF':item.mode==='selfie'?'Selfie':'Photo';b.append(image,label);
+    b.addEventListener('click',()=>{$('gallery').close();showCapture(item);});container.append(b);
+  }
+}
+function refreshPreviewControls(){
+  const items=galleryItems(),index=items.indexOf(current),ready=!!current&&editReady&&!guideMode;
+  $('previewPosition').textContent=index<0?'':(index+1)+'/'+items.length;
+  $('previousCapture').disabled=!ready||index<=0;$('nextCapture').disabled=!ready||index<0||index>=items.length-1;
+  $('backToGallery').disabled=!ready;$('compareOriginal').disabled=!ready||current?.blob===current?.originalBlob;
+  $('compareOriginal').textContent=comparisonUrl?'Retouche':'Original';$('compareOriginal').classList.toggle('active',!!comparisonUrl);$('compareOriginal').setAttribute('aria-pressed',String(!!comparisonUrl));
+  $('delete').disabled=!ready||!!comparisonUrl;
+}
+function resetComparison(){
+  if(!comparisonUrl)return;
+  if(current)$('previewImage').src=current.url;
+  URL.revokeObjectURL(comparisonUrl);comparisonUrl='';
+}
+function compareCapture(){
+  if(!current||!editReady||guideMode||current.blob===current.originalBlob)return;
+  if(comparisonUrl)resetComparison();
+  else{comparisonUrl=URL.createObjectURL(current.originalBlob);$('previewImage').src=comparisonUrl;}
+  exportReady(true);editMessage(comparisonUrl?'Original affiché — aperçu uniquement.':'');
+}
+function moveCapture(delta){
+  if(!current||!editReady||guideMode)return;
+  const items=galleryItems(),index=items.indexOf(current),next=items[index+delta];
+  if(index>=0&&next)showCapture(next);
+}
 // Keep original pixels and render edited copies only after capture.
 let editRevision=0,editSource=null,editReady=false,editConfig=SnapEffects.normalize(),thumbRaw=null,thumbTimer=0,thumbTiles=[];
 const THUMB_W=112,THUMB_H=84;
 let editSubject=SnapSubject.normalize(),editBackground=null,backgroundLoadId=0,trackCache=null,subjectRaw=null,subjectMask=null,maskKey='',guideMode=false,markKind='fg',drawing=false;
 const editMessage=message=>{$('previewStatus').textContent=message;$('previewStatus').hidden=!message;};
-function exportReady(ready){editReady=ready;$('download').disabled=!ready;$('share').disabled=!ready;}
+function exportReady(ready){editReady=ready;$('download').disabled=!ready||!!comparisonUrl;$('share').disabled=!ready||!!comparisonUrl;refreshPreviewControls();}
 function shareAvailability(item){try{const file=new File([item.blob],item.name,{type:item.blob.type});$('share').hidden=!(navigator.share&&navigator.canShare?.({files:[file]}));}catch{$('share').hidden=true;}}
+function readEffectFavorites(value){
+  const valid=(items,table)=>Array.isArray(items)?[...new Set(items.filter(id=>typeof id==='string'&&id!=='none'&&Object.hasOwn(table,id)))]:[];
+  return {looks:valid(value?.looks,SnapEffects.looks),motions:valid(value?.motions,SnapEffects.motions)};
+}
+let favoriteEffects=readEffectFavorites(null);
+try{favoriteEffects=readEffectFavorites(JSON.parse(localStorage.getItem('snaptempo-effect-favorites')||'null'));}catch{}
+function favoriteTarget(){
+  const category=$('effectCategory').value,kind=category==='motion'||category==='favorites-motion'?'motions':'looks';
+  const id=kind==='motions'?editConfig.motion:editConfig.look;
+  return {kind,id};
+}
+function refreshFavoriteButton(){
+  const button=$('favoriteEffect'),{kind,id}=favoriteTarget(),category=$('effectCategory').value;
+  const active=favoriteEffects[kind].includes(id),available=!!current&&!!editSource&&id!=='none'&&category!=='subject';
+  button.hidden=category==='subject';button.disabled=!available;button.textContent=active?'Favori −':'Favori +';button.classList.toggle('active',active);button.setAttribute('aria-pressed',String(active));
+  if(available)button.setAttribute('aria-label',(active?'Retirer ':'Ajouter ')+(kind==='motions'?SnapEffects.motions[id]:SnapEffects.looks[id])+(active?' des favoris':' aux favoris'));
+  else button.setAttribute('aria-label','Sélectionnez un effet à ajouter aux favoris');
+}
+function toggleEffectFavorite(){
+  const {kind,id}=favoriteTarget(),category=$('effectCategory').value;
+  if(!current||!editSource||id==='none'||category==='subject')return;
+  const table=kind==='motions'?SnapEffects.motions:SnapEffects.looks;if(!Object.hasOwn(table,id))return;
+  favoriteEffects[kind]=favoriteEffects[kind].includes(id)?favoriteEffects[kind].filter(value=>value!==id):[...favoriteEffects[kind],id];
+  try{localStorage.setItem('snaptempo-effect-favorites',JSON.stringify(favoriteEffects));}catch{}
+  if(category==='favorites'||category==='favorites-motion')renderEffectGallery();else refreshFavoriteButton();
+}
 function setSelection(){
   for(const b of $('effectGallery').children){
     const selected=b.dataset.motion!==undefined?b.dataset.motion===editConfig.motion:b.dataset.look===editConfig.look;
@@ -523,7 +610,7 @@ function setSelection(){
   for(const [id,out,key] of [['effectAmount','effectValue','amount'],['secondAmount','secondValue','secondAmount'],['textureAmount','textureValue','textureAmount'],['motionAmount','motionValue','motionAmount']]){
     $(id).value=editConfig[key];$(out).textContent=editConfig[key]+' %';
   }
-  $('effectTexture').value=editConfig.texture;$('secondLook').value=editConfig.secondLook;$('motionAdjust').hidden=!current?.raw;
+  $('effectTexture').value=editConfig.texture;$('secondLook').value=editConfig.secondLook;$('motionAdjust').hidden=!current?.raw;refreshFavoriteButton();
 }
 function loadOriginal(item){if(item.raw){const c=document.createElement('canvas');c.width=item.raw.width;c.height=item.raw.height;c.getContext('2d').putImageData(new ImageData(new Uint8ClampedArray(item.raw.frames[0]),c.width,c.height),0,0);return Promise.resolve(c);}return new Promise((resolve,reject)=>{const image=new Image(),url=URL.createObjectURL(item.originalBlob);image.onload=()=>{URL.revokeObjectURL(url);resolve(image);};image.onerror=()=>{URL.revokeObjectURL(url);reject(new Error('Cannot load capture'));};image.src=url;});}
 function fitThumb(ctx,source){
@@ -588,6 +675,7 @@ function drawSubjectGuide(){
   $('subjectHint').textContent=subjectMask?'Vert : sujet conservé. Corrigez avec Sujet ou Fond.':current?.raw?'Marquez le sujet sur la première image du GIF.':'Marquez le sujet, puis le fond si nécessaire.';
 }
 function setSubjectGuide(on){
+  if(on)resetComparison();
   guideMode=!!on;$('subjectGuide').hidden=!guideMode;$('previewImage').hidden=guideMode;
   if(guideMode){exportReady(false);ensureSubjectRaw();getSubjectMask(editSubject);drawSubjectGuide();}
   updateSubjectPanel();
@@ -611,20 +699,24 @@ function initCategories(){
     if(id==='motion'&&!current?.raw)continue;
     const option=document.createElement('option');option.value=id;option.textContent=group.label;select.append(option);
   }
+  for(const [id,title] of [['favorites','Favoris effets'],...(current?.raw?[['favorites-motion','Favoris animations']]:[])]){
+    const option=document.createElement('option');option.value=id;option.textContent=title;select.append(option);
+  }
   if(current){const option=document.createElement('option');option.value='subject';option.textContent='Fond / détourage';select.append(option);}
   select.value=current&&SnapSubject.active(editSubject)?'subject':current?.raw&&editConfig.motion!=='none'?'motion':Object.keys(SnapEffects.groups).find(id=>SnapEffects.groups[id].ids.includes(editConfig.look))||'colors';
 }
 function renderEffectGallery(){
   stopThumbs();const grid=$('effectGallery');grid.replaceChildren();if(!editSource)return;
-  const category=$('effectCategory').value,isMotion=category==='motion'&&!!current?.raw,isSubject=category==='subject'&&!!current;
-  grid.hidden=!!isSubject;$('subjectPanel').hidden=!isSubject;$('adjustments').hidden=!!isSubject;$('randomEffect').hidden=!!isSubject;
+  const category=$('effectCategory').value,isFavorite=category==='favorites'||category==='favorites-motion',isMotion=(category==='motion'||category==='favorites-motion')&&!!current?.raw,isSubject=category==='subject'&&!!current;
+  grid.hidden=!!isSubject;$('subjectPanel').hidden=!isSubject;$('adjustments').hidden=!!isSubject;$('randomEffect').hidden=!!isSubject||isFavorite;refreshFavoriteButton();
   if(isSubject){
     if(editSubject.style==='none'&&!editSubject.seeds.length)editSubject=SnapSubject.normalize({...editSubject,style:'blur'});
     updateSubjectPanel();if(!editSubject.seeds.some(p=>p.kind==='fg')&&!guideMode)setSubjectGuide(true);return;
   }
   if(guideMode){setSubjectGuide(false);renderEdited();}
 
-  const choices=isMotion?Object.entries(SnapEffects.motions):(SnapEffects.groups[category]||SnapEffects.groups.colors).ids.map(id=>[id,SnapEffects.looks[id]]);
+  const choices=isFavorite?(isMotion?favoriteEffects.motions.map(id=>[id,SnapEffects.motions[id]]):favoriteEffects.looks.map(id=>[id,SnapEffects.looks[id]])):isMotion?Object.entries(SnapEffects.motions):(SnapEffects.groups[category]||SnapEffects.groups.colors).ids.map(id=>[id,SnapEffects.looks[id]]);
+  if(!choices.length){const empty=document.createElement('p');empty.className='empty';empty.textContent='Ajoutez un effet depuis une catégorie.';grid.append(empty);refreshFavoriteButton();return;}
   for(const [id,title] of choices){
     const btn=document.createElement('button');btn.className='edit-tile';btn.dataset[isMotion?'motion':'look']=id;btn.setAttribute('aria-pressed','false');
     const thumb=document.createElement('canvas'),text=document.createElement('span');thumb.width=THUMB_W;thumb.height=THUMB_H;text.textContent=title;btn.append(thumb,text);
@@ -636,7 +728,7 @@ function renderEffectGallery(){
   setSelection();if(thumbRaw)thumbTimer=setInterval(animateThumbs,250);
 }
 async function showCapture(item){
-  const revision=++editRevision;stopThumbs();current=item;editSource=null;thumbRaw=null;editConfig=SnapEffects.normalize(item.config);editSubject=SnapSubject.normalize(item.subject);editBackground=item.background||null;backgroundLoadId++;trackCache=null;subjectRaw=null;subjectMask=null;maskKey='';guideMode=false;drawing=false;markKind='fg';$('subjectGuide').hidden=true;$('previewImage').hidden=false;$('subjectPanel').hidden=true;initCategories();$('effectGallery').replaceChildren();$('adjustments').open=false;$('previewImage').src=item.url;$('previewTitle').textContent=item.mode==='gif'?'GIF animé':'Retouche';shareAvailability(item);exportReady(true);editMessage('');setSelection();if(!$('preview').open)$('preview').showModal();
+  resetComparison();const revision=++editRevision;stopThumbs();current=item;editSource=null;thumbRaw=null;editConfig=SnapEffects.normalize(item.config);editSubject=SnapSubject.normalize(item.subject);editBackground=item.background||null;backgroundLoadId++;trackCache=null;subjectRaw=null;subjectMask=null;maskKey='';guideMode=false;drawing=false;markKind='fg';$('subjectGuide').hidden=true;$('previewImage').hidden=false;$('subjectPanel').hidden=true;initCategories();$('effectGallery').replaceChildren();$('adjustments').open=false;$('previewImage').src=item.url;$('previewTitle').textContent=item.mode==='gif'?'GIF animé':'Retouche';shareAvailability(item);exportReady(true);editMessage('');setSelection();if(!$('preview').open)$('preview').showModal();
   try{const image=await loadOriginal(item);if(revision!==editRevision||current!==item)return;editSource=image;if(item.raw){try{thumbRaw=makeThumbRaw(item.raw);}catch{thumbRaw=null;}}renderEffectGallery();}
   catch{if(revision===editRevision)editMessage('Impossible de préparer la retouche. Le fichier original reste disponible.');}
 }
@@ -679,7 +771,7 @@ async function loadSubjectBackground(file){
   finally{URL.revokeObjectURL(url);}
 }
 async function renderEdited(){
-  if(!current||!editSource)return;const item=current,original=editSource,cfg=SnapEffects.normalize(editConfig),subject=SnapSubject.normalize(editSubject),background=editBackground,revision=++editRevision;const valid=()=>revision===editRevision&&current===item&&$('preview').open;exportReady(false);editMessage('');try{
+  if(!current||!editSource)return;resetComparison();const item=current,original=editSource,cfg=SnapEffects.normalize(editConfig),subject=SnapSubject.normalize(editSubject),background=editBackground,revision=++editRevision;const valid=()=>revision===editRevision&&current===item&&$('preview').open;exportReady(false);editMessage('');try{
     let blob=item.originalBlob;
     const useSubject=SnapSubject.active(subject)&&(subject.style!=='image'||!!background)&&(!item.raw||subject.style!=='transparent');
     const mask=!item.raw&&useSubject?getSubjectMask(subject):null;
@@ -709,7 +801,7 @@ $('subjectStrength').onchange=e=>{editSubject=SnapSubject.normalize({...editSubj
 $('subjectGuide').onpointerdown=e=>{if(!guideMode)return;e.preventDefault();drawing=true;$('subjectGuide').setPointerCapture(e.pointerId);addGuideMark(e);};
 $('subjectGuide').onpointermove=e=>{if(drawing){e.preventDefault();addGuideMark(e);}};
 $('subjectGuide').onpointerup=guideFinish;$('subjectGuide').onpointercancel=guideFinish;$('subjectGuide').onlostpointercapture=guideFinish;
-$('effectCategory').onchange=renderEffectGallery;
+$('effectCategory').onchange=renderEffectGallery;$('favoriteEffect').onclick=toggleEffectFavorite;
 $('secondLook').onchange=e=>{if(!editSource)return;editConfig=SnapEffects.normalize({...editConfig,secondLook:e.target.value});renderEffectGallery();renderEdited();};
 for(const [id,out,key] of [['effectAmount','effectValue','amount'],['secondAmount','secondValue','secondAmount'],['textureAmount','textureValue','textureAmount'],['motionAmount','motionValue','motionAmount']]){$(id).oninput=e=>$(out).textContent=e.target.value+' %';$(id).onchange=e=>{editConfig=SnapEffects.normalize({...editConfig,[key]:Number(e.target.value)});renderEffectGallery();renderEdited();};}
 $('effectTexture').onchange=e=>{editConfig=SnapEffects.normalize({...editConfig,texture:e.target.value});renderEffectGallery();renderEdited();};
@@ -718,7 +810,7 @@ $('randomEffect').onclick=()=>{
   if(category==='motion'&&current?.raw){const choices=Object.keys(SnapEffects.motions).filter(v=>v!=='none'&&v!==editConfig.motion);selectMotion(choices[Math.floor(Math.random()*choices.length)]);}
   else{const choices=(SnapEffects.groups[category]||SnapEffects.groups.colors).ids.filter(v=>v!=='none'&&v!==editConfig.look);selectEffect(choices[Math.floor(Math.random()*choices.length)]);}
 };
-$('preview').addEventListener('close',()=>{if($('preview').open)return;editRevision++;stopThumbs();editSource=null;thumbRaw=null;subjectRaw=null;subjectMask=null;maskKey='';editBackground=null;backgroundLoadId++;trackCache=null;guideMode=false;drawing=false;current=null;exportReady(false);$('previewImage').removeAttribute('src');});
+$('preview').addEventListener('close',()=>{if($('preview').open)return;resetComparison();editRevision++;stopThumbs();editSource=null;thumbRaw=null;subjectRaw=null;subjectMask=null;maskKey='';editBackground=null;backgroundLoadId++;trackCache=null;guideMode=false;drawing=false;current=null;exportReady(false);$('previewImage').removeAttribute('src');});
 $('startCamera').onclick=startPreferredCamera;
 $('flipCamera').onclick=openCameraPicker;$('openCameraSettings').onclick=openCameraPicker;
 $('cameraFront').onclick=()=>chooseCamera('user',preferredCamera('user'),true);
@@ -736,13 +828,21 @@ $('gridEnabled').onchange=e=>{prefs.grid=e.target.checked;savePrefs();refresh();
 $('autoCamera').onchange=e=>{prefs.autoCamera=e.target.checked;savePrefs();refresh();};
 $('shutter').onclick=take;$('cancel').onclick=cancel;$('sound').onclick=()=>{prefs.sound=!prefs.sound;savePrefs();refresh();};
 $('openSettings').onclick=()=>$('settings').showModal();$('galleryButton').onclick=()=>{renderGallery();$('gallery').showModal();};
+for(const button of document.querySelectorAll('[data-gallery-filter]'))button.onclick=()=>{galleryFilter=button.dataset.galleryFilter;renderGallery();};
+$('backToGallery').onclick=()=>{if(!editReady||guideMode)return;$('preview').close();renderGallery();$('gallery').showModal();};
+$('previousCapture').onclick=()=>moveCapture(-1);$('nextCapture').onclick=()=>moveCapture(1);$('compareOriginal').onclick=compareCapture;
+let previewTouch=null;
+$('previewImage').addEventListener('touchstart',e=>{previewTouch=e.touches.length===1?{x:e.touches[0].clientX,y:e.touches[0].clientY}:null;},{passive:true});
+$('previewImage').addEventListener('touchmove',e=>{if(e.touches.length!==1)previewTouch=null;},{passive:true});
+$('previewImage').addEventListener('touchend',e=>{if(!previewTouch||e.changedTouches.length!==1){previewTouch=null;return;}const x=e.changedTouches[0].clientX-previewTouch.x,y=e.changedTouches[0].clientY-previewTouch.y;previewTouch=null;if(Math.abs(x)>60&&Math.abs(x)>1.5*Math.abs(y))moveCapture(x<0?1:-1);},{passive:true});
+$('previewImage').addEventListener('touchcancel',()=>{previewTouch=null;},{passive:true});
 for(const [id,key] of [['captureDelay','delay'],['gifDuration','duration'],['gifFps','fps'],['gifSize','size']])$(id).onchange=e=>{prefs[key]=Number(e.target.value);savePrefs();refresh();};
 $('mirror').onchange=e=>{prefs.mirror=e.target.checked;video.classList.toggle('mirrored',facing==='user'&&prefs.mirror);savePrefs();};
 $('stopCamera').onclick=()=>{releaseCamera();status('Caméra inactive');$('settings').close();refresh();};
 document.querySelectorAll('[data-close]').forEach(b=>b.onclick=()=>$(b.dataset.close).close());
-$('download').onclick=()=>{if(!current||!editReady)return;const a=document.createElement('a');a.href=current.url;a.download=current.name;document.body.append(a);a.click();a.remove();editMessage('Téléchargement demandé.');};
-$('share').onclick=async()=>{if(!current||!editReady)return;try{await navigator.share({files:[new File([current.blob],current.name,{type:current.blob.type})],title:'SnapTempo'});}catch(e){if(e.name!=='AbortError')editMessage('Partage indisponible. Enregistrez le fichier.');}};
-$('delete').onclick=()=>{if(!current)return;URL.revokeObjectURL(current.url);captures=captures.filter(item=>item!==current);current=null;$('preview').close();$('previewImage').removeAttribute('src');renderGallery();};
+$('download').onclick=()=>{if(!current||!editReady||comparisonUrl)return;const a=document.createElement('a');a.href=current.url;a.download=current.name;document.body.append(a);a.click();a.remove();editMessage('Téléchargement demandé.');};
+$('share').onclick=async()=>{if(!current||!editReady||comparisonUrl)return;try{await navigator.share({files:[new File([current.blob],current.name,{type:current.blob.type})],title:'SnapTempo'});}catch(e){if(e.name!=='AbortError')editMessage('Partage indisponible. Enregistrez le fichier.');}};
+$('delete').onclick=()=>{if(!current||!editReady||guideMode||comparisonUrl)return;if(!window.confirm('Supprimer cette capture de SnapTempo ? Les fichiers déjà enregistrés seront conservés.'))return;URL.revokeObjectURL(current.url);captures=captures.filter(item=>item!==current);current=null;$('preview').close();$('previewImage').removeAttribute('src');renderGallery();$('gallery').showModal();};
 window.addEventListener('pagehide',()=>{token++;releaseCamera();});window.addEventListener('pageshow',refresh);
 // The simulated capture source and GIF encoder run entirely in the browser.
 function drawDemo(time){

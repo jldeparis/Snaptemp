@@ -1,6 +1,6 @@
 /* Versioned static-only cache. No media, user input, or third-party requests are cached. */
 'use strict';
-const VERSION='0.17.0';
+const VERSION='0.18.0';
 const SCOPE=new URL(self.registration.scope);
 const PREFIX='snaptempo-shell:'+SCOPE.pathname+':';
 const CACHE=PREFIX+VERSION;
@@ -13,7 +13,7 @@ const AI_HASHES={
 const FILES=[
   'index.html','manifest.webmanifest','icons/icon-192.png','icons/icon-512.png','icons/icon-512-maskable.png',
   'effects.js?v=0.8.0','subject.js?v=0.8.0','reference.js?v=0.11.0',
-  'reference-ai.js?v=0.17.0','camera.js?v=0.14.0','pwa.js?v=0.17.0',...Object.keys(AI_HASHES)
+  'reference-ai.js?v=0.17.0','camera.js?v=0.14.0','pwa.js?v=0.18.0',...Object.keys(AI_HASHES)
 ];
 const URLS=FILES.map(path=>new URL(path,SCOPE).href);
 const SHELL=URLS[0];
