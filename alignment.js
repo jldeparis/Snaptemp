@@ -2,9 +2,18 @@
 (function(root){
   'use strict';
   function sample(binary,w,h,limit=360){
-    const hits=[];for(let i=0;i<binary.length;i++)if(binary[i])hits.push(i);
-    const count=Math.min(limit,hits.length),points=[];
-    for(let i=0;i<count;i++){const p=hits[Math.floor(i*hits.length/count)];points.push({x:p%w,y:Math.floor(p/w)});}
+    const size=Math.max(4,Math.round(Math.max(w,h)/16)),cells=new Map();
+    for(let i=0;i<binary.length;i++)if(binary[i]){
+      const x=i%w,y=Math.floor(i/w),key=Math.floor(x/size)+','+Math.floor(y/size);
+      if(!cells.has(key))cells.set(key,[]);cells.get(key).push({x,y});
+    }
+    const groups=[...cells.values()],points=[];
+    // Round-robin spatial allocation keeps isolated, informative regions represented.
+    for(let j=0;points.length<limit;j++){
+      let added=false;
+      for(const g of groups){if(j>=g.length)continue;const i=(j%2===0)?j/2:g.length-1-(j-1)/2;points.push(g[i]);added=true;if(points.length>=limit)break;}
+      if(!added)break;
+    }
     return points;
   }
   function alphaMap(rgba,w,h){const mask=new Uint8Array(w*h);for(let i=0;i<mask.length;i++)mask[i]=rgba[4*i+3]>=12?1:0;return mask;}
@@ -30,19 +39,26 @@
     return d;
   }
   function match(points,map,w,h){
-    if(w<16||h<16||!points||points.length<24||map.length!==w*h)return {reliable:false,reason:'reference'};
-    const count=map.reduce((n,v)=>n+!!v,0),density=count/(w*h);
-    if(count<24||density>.24)return {reliable:false,reason:'scene',detail:count<24?'weak':'dense'};
-    const cx=points.reduce((s,p)=>s+p.x,0)/points.length,cy=points.reduce((s,p)=>s+p.y,0)/points.length;
+    if(w<16||h<16||!points||points.length<12||map.length!==w*h)return {reliable:false,reason:'reference'};
+    if(!map.some(Boolean))return {reliable:false,reason:'scene',detail:'weak'};
+    const unique=[...new Map(points.filter(p=>Number.isFinite(p.x)&&Number.isFinite(p.y)&&p.x>=0&&p.x<w&&p.y>=0&&p.y<h).map(p=>[Math.round(p.y)*w+Math.round(p.x),{x:Math.round(p.x),y:Math.round(p.y)}])).values()];
+    if(unique.length<12)return {reliable:false,reason:'reference'};
+    const size=Math.max(4,Math.round(Math.max(w,h)/16)),cells=new Map();
+    for(const p of unique){const key=Math.floor(p.x/size)+','+Math.floor(p.y/size);if(!cells.has(key))cells.set(key,[]);cells.get(key).push(p);}
+    if(cells.size<4)return {reliable:false,reason:'reference'};
+    const groups=[...cells.values()],weighted=groups.flatMap(g=>g.map(p=>({...p,weight:1/(groups.length*g.length)})));
+    const cx=weighted.reduce((s,p)=>s+p.x*p.weight,0),cy=weighted.reduce((s,p)=>s+p.y*p.weight,0);
     const d=distanceField(map,w,h),long=Math.max(w,h),tolerance=Math.max(2.5,long*.022),radius=tolerance*3;
+    // Reject a saturated distance field: no distinguishable spatial structure.
+    if(!d.some(v=>v>radius*1.5))return {reliable:false,reason:'scene',detail:'dense'};
     function evaluate(dx,dy,scale){
       let sum=0;
-      for(const p of points){
+      for(const p of weighted){
         const x=Math.round(cx+(p.x-cx)*scale+dx),y=Math.round(cy+(p.y-cy)*scale+dy);
         if(x<0||x>=w||y<0||y>=h)continue;
-        sum+=Math.max(0,1-d[y*w+x]/radius);
+        sum+=p.weight*Math.max(0,1-d[y*w+x]/radius);
       }
-      return {dx,dy,scale,score:sum/points.length};
+      return {dx,dy,scale,score:Math.min(1,sum)};
     }
     const current=evaluate(0,0,1),step=Math.max(3,Math.round(long*.04)),rx=Math.max(step,Math.round(w*.23)),ry=Math.max(step,Math.round(h*.23));
     const coarse=[];let best=current;
@@ -99,11 +115,12 @@
     return {kind:'unknown',glyph:'',label:'Contours différents de la référence'};
   }
   // Coordinates use the actual displayed camera frame and the measured image offset.
+  function evidenceReady(result){return result?.method==='perspective'?Number.isFinite(result.confidence)&&result.confidence>=.72:Number.isFinite(result?.margin)&&result.margin>=.065;}
   function marker(result){
-    if(!result?.reliable||![result.dx,result.dy,result.width,result.height,result.scale,result.score,result.margin].every(Number.isFinite)||result.width<=0||result.height<=0)return null;
+    if(!result?.reliable||![result.dx,result.dy,result.width,result.height,result.scale,result.score].every(Number.isFinite)||result.width<=0||result.height<=0)return null;
     const clamp=v=>Math.max(4,Math.min(96,v));
     const dx=result.dx/result.width,dy=result.dy/result.height;
-    return {x:clamp(50+100*dx),y:clamp(50+100*dy),ready:Math.abs(dx)<=.03&&Math.abs(dy)<=.03&&Math.abs(result.scale-1)<=.08&&result.score>=82&&result.margin>=.065};
+    return {x:clamp(50+100*dx),y:clamp(50+100*dy),ready:Math.abs(dx)<=.03&&Math.abs(dy)<=.03&&Math.abs(result.scale-1)<=.08&&result.score>=82&&evidenceReady(result)};
   }
   // Conservative, one-shot gate based on fresh observations and scene stability.
   function sceneSignature(rgba,w,h){
@@ -128,7 +145,7 @@
       if(now>=this.deadline){this.done=true;return {state:'expired',progress:0};}
       const fresh=Number.isFinite(frame)&&(this.lastFrame===null||frame>this.lastFrame);
       this.lastFrame=Number.isFinite(frame)?frame:null;
-      const good=fresh&&result?.reliable&&result.score>=82&&result.margin>=.065&&Math.abs(result.dx)/result.width<=.03&&Math.abs(result.dy)/result.height<=.03&&Math.abs(result.scale-1)<=.08&&scene?.length===256;
+      const good=fresh&&result?.reliable&&result.score>=82&&evidenceReady(result)&&Math.abs(result.dx)/result.width<=.03&&Math.abs(result.dy)/result.height<=.03&&Math.abs(result.scale-1)<=.08&&scene?.length===256;
       if(!good){this.reset();return {state:'waiting',progress:0};}
       if(this.since===null||now<=this.lastAt||now-this.lastAt>1000||!stableScene(this.firstScene,scene)||!stableScene(this.previousScene,scene)){
         this.reset();this.since=now;this.firstScene=scene.slice();

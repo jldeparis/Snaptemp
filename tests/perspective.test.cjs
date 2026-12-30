@@ -43,5 +43,21 @@ for(const transform of [I,[1,0,.038,0,1,-.027,0,0],[.98,-.105,.015,.105,.98,-.01
   assert.ok(Math.abs(pose.H[2]-transform[2])<.018);assert.ok(Math.abs(pose.H[5]-transform[5])<.018);
   assert.ok(Math.abs(pose.H[0]-transform[0])<.08);assert.ok(Math.abs(pose.H[1]-transform[1])<.08);
 }
+// Independent patch verification is insensitive to corner count and exposure offset.
+const model=P.evidence(source,w,h),identity=P.estimate(correspondences(I),w,h);
+const exact=P.verify(model,source,identity);assert.equal(exact.score,100);assert.equal(exact.reliable,true);
+assert.deepEqual(P.verify(model,source,{...identity,inliers:8,total:800}),exact);
+const bright=Uint8ClampedArray.from(source,(v,i)=>i%4===3?v:Math.min(255,v*.8+20));
+assert.ok(P.verify(model,bright,identity).score>=97);
+const mismatch=new Uint8ClampedArray(source.length);
+for(let i=0;i<w*h;i++){const z=Math.floor(random()*256);mismatch.set([z,z,z,255],i*4);}
+assert.equal(P.verify(model,mismatch,identity).reliable,false);
+const shifted=[1,0,.07,0,1,0,0,0],shiftPose=P.estimate(correspondences(shifted),w,h);
+const shiftedQuality=P.verify(model,warp(shifted),shiftPose);assert.ok(shiftedQuality.reliable);assert.ok(shiftedQuality.score<82);
+const foreground=source.slice();for(let y=0;y<h;y++)for(let x=0;x<w;x++)if(x<60||x>=180||y<40||y>=140)foreground[(y*w+x)*4+3]=0;
+const masked=P.evidence(foreground,w,h),changed=source.slice();
+for(let y=0;y<h;y++)for(let x=0;x<w;x++)if(x<60||x>=180||y<40||y>=140){const i=(y*w+x)*4;changed[i]=255-changed[i];changed[i+1]=255-changed[i+1];changed[i+2]=255-changed[i+2];}
+assert.equal(P.verify(masked,changed,identity).score,100);
+assert.ok(P.verify(model,changed,identity).score<90);
 assert.equal(P.describe(new Uint8ClampedArray(w*h*4),w,h).length,0);
 console.log('PASS: planar projective pose, outliers, degeneracy, disk asymmetry and image feature registration');

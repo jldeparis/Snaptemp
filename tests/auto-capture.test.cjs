@@ -53,4 +53,7 @@ assert.equal(captures,1);
 start=clock+500;
 for(const t of [0,500,1000,1500]){clock=start+t;c.video.currentTime=clock/1000+1;c.checkAutoCapture();assert.equal(c.updateAutoCapture(match,rgba,144,100,true),t===1500);}
 assert.equal(captures,2);
+const visual={...match,method:'perspective',margin:undefined,confidence:.9};
+g=gate();for(const t of [0,500,1000,1500])assert.equal(observe(g,t,{result:visual}).state,t===1500?'fire':'holding');
+g=gate();for(const t of [0,500,1000,1500])assert.equal(observe(g,t,{result:{...visual,confidence:.4}}).state,'waiting');
 console.log('PASS: fresh stable frames, motion rejection, timeout, immediate one-shot capture, context invalidation and manual cancellation');

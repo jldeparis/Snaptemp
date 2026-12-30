@@ -126,5 +126,49 @@
     const scale=outline.slice(0,samples).reduce((s,q)=>s+Math.hypot(q.x,q.y),0)/samples;
     return {marker,outline,north,scale,maxError,ready:Math.abs(marker.x-50)<=3&&Math.abs(marker.y-50)<=3&&maxError<=.10};
   }
-  const api={describe,match,fit,project,estimate,disk};root.SnapPerspective=api;if(typeof module!=='undefined')module.exports=api;
+  // Independent spatial verification: one equally weighted textured patch per cell.
+  // The number of corners and contour pixels is not part of this score.
+  function evidence(rgba,w,h){
+    const im=gray(rgba,w,h),cells=[];
+    for(let cy=0;cy<8;cy++)for(let cx=0;cx<8;cx++){
+      const candidates=[[.5,.5],[.25,.25],[.75,.25],[.25,.75],[.75,.75]];
+      for(const [u,v] of candidates){
+        const x=(cx+u)*w/8,y=(cy+v)*h/8,a=patch(im,x,y,0,1);
+        if(a){cells.push({x,y,a});break;}
+      }
+    }
+    return {w,h,cells};
+  }
+  function bilinear(im,x,y){
+    const ix=Math.floor(x),iy=Math.floor(y),{w,h,l,valid}=im;
+    if(ix<0||iy<0||ix+1>=w||iy+1>=h)return null;
+    const i=iy*w+ix;if(!valid[i]||!valid[i+1]||!valid[i+w]||!valid[i+w+1])return null;
+    const f=x-ix,g=y-iy;return (1-g)*((1-f)*l[i]+f*l[i+1])+g*((1-f)*l[i+w]+f*l[i+w+1]);
+  }
+  function verify(model,rgba,pose){
+    if(!model||!pose||model.w!==pose.width||model.h!==pose.height||model.cells.length<6)return null;
+    const {w,h,cells}=model,n=Math.max(w,h),im=gray(rgba,w,h),H=pose.H;
+    if(!valid(H,w,h))return null;
+    let appearance=0,coverage=0,displacement=0;
+    for(const cell of cells){
+      const center=project(H,(cell.x-w/2)/n,(cell.y-h/2)/n);
+      displacement+=center?((center.x*n+w/2-cell.x)/w)**2+((center.y*n+h/2-cell.y)/h)**2:1;
+      const b=[];let invalid=false;
+      for(let v=-3;v<=3&&!invalid;v++)for(let u=-3;u<=3;u++){
+        const q=project(H,(cell.x+1.6*u-w/2)/n,(cell.y+1.6*v-h/2)/n);
+        const z=q?bilinear(im,q.x*n+w/2,q.y*n+h/2):null;
+        if(z===null){invalid=true;break;}b.push(z);
+      }
+      if(invalid)continue;
+      const mean=b.reduce((s,z)=>s+z,0)/49,std=Math.sqrt(b.reduce((s,z)=>s+(z-mean)**2,0)/49);
+      if(std<8)continue;
+      let corr=0;for(let i=0;i<49;i++)corr+=cell.a[i]*(b[i]-mean)/std;
+      corr=Math.max(0,Math.min(1,corr/49));appearance+=corr;if(corr>=.7)coverage++;
+    }
+    appearance/=cells.length;coverage/=cells.length;
+    const error=Math.sqrt(displacement/cells.length),confidence=.7*appearance+.3*coverage;
+    const score=Math.round(100*appearance*Math.exp(-((error/.12)**2)));
+    return {appearance,coverage,error,confidence,score,reliable:confidence>=.72&&coverage>=.55};
+  }
+  const api={describe,match,fit,project,estimate,disk,evidence,verify};root.SnapPerspective=api;if(typeof module!=='undefined')module.exports=api;
 })(globalThis);

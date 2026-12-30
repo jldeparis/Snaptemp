@@ -33,6 +33,12 @@ for(const [dx,dy,glyph] of [[12,0,'→'],[-12,0,'←'],[0,-12,'↑'],[0,12,'↓'
 assert.equal(a.guide(result([0,0,.8])).label,'Rapprochez le téléphone');
 assert.equal(a.guide(result([0,0,1.2])).label,'Éloignez le téléphone');
 assert.equal(a.guide(perfect).kind,'close');
+const uneven=[...p,...p.filter(v=>v.x<45).flatMap(v=>Array(20).fill(v))];
+assert.deepEqual(a.match(uneven,map([0,0,1]),w,h),perfect);
+assert.deepEqual(a.match(uneven,map([12,-6,1]),w,h),right);
+const visual={method:'perspective',reliable:true,score:90,confidence:.85,dx:0,dy:0,scale:1,width:w,height:h};
+assert.equal(a.marker(visual).ready,true);assert.equal(a.marker({...visual,confidence:.4}).ready,false);
+
 assert.deepEqual(a.marker(perfect),{x:50,y:50,ready:true});
 const offset=a.marker(right);assert.ok(offset.x>50&&offset.y<50);assert.equal(offset.ready,false);
 assert.ok(a.marker(result([-12,12,1])).x<50);
