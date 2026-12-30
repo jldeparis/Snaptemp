@@ -32,7 +32,7 @@
   function match(points,map,w,h){
     if(w<16||h<16||!points||points.length<24||map.length!==w*h)return {reliable:false,reason:'reference'};
     const count=map.reduce((n,v)=>n+!!v,0),density=count/(w*h);
-    if(count<24||density>.24)return {reliable:false,reason:'scene'};
+    if(count<24||density>.24)return {reliable:false,reason:'scene',detail:count<24?'weak':'dense'};
     const cx=points.reduce((s,p)=>s+p.x,0)/points.length,cy=points.reduce((s,p)=>s+p.y,0)/points.length;
     const d=distanceField(map,w,h),long=Math.max(w,h),tolerance=Math.max(2.5,long*.022),radius=tolerance*3;
     function evaluate(dx,dy,scale){
@@ -76,6 +76,28 @@
     if(scale>1.1)return 'Éloignez-vous du sujet';
     return score>=75?'Cadrage proche':'Ajustez légèrement le cadrage';
   }
+  // The displacement is the subject's position relative to the reference.
+  // Aim the phone in that direction so the subject moves back toward the reference.
+  function guide(result){
+    if(!result?.reliable){
+      const label=result?.reason==='reference'?'Référence peu contrastée':result?.reason==='scene'?(result.detail==='dense'?'Trop de contours dans la scène':'Contours de la scène insuffisants'):'Référence non reconnue';
+      return {kind:'unknown',glyph:'',label};
+    }
+    const {dx,dy,scale,width,height,score}=result;
+    const x=Math.abs(dx)/width>.025?Math.sign(dx):0,y=Math.abs(dy)/height>.025?Math.sign(dy):0;
+    if(x||y){
+      const directions={
+        '1,0':['→','à droite'],'-1,0':['←','à gauche'],'0,-1':['↑','en haut'],'0,1':['↓','en bas'],
+        '1,-1':['↗','en haut à droite'],'-1,-1':['↖','en haut à gauche'],'1,1':['↘','en bas à droite'],'-1,1':['↙','en bas à gauche']
+      };
+      const [glyph,direction]=directions[x+','+y];
+      return {kind:'direction',glyph,label:'Visez '+direction};
+    }
+    if(scale<.92)return {kind:'distance',glyph:'← →',label:'Rapprochez le téléphone'};
+    if(scale>1.08)return {kind:'distance',glyph:'→ ←',label:'Éloignez le téléphone'};
+    if(score>=75)return {kind:'close',glyph:'◎',label:'Cadrage proche'};
+    return {kind:'unknown',glyph:'',label:'Contours différents de la référence'};
+  }
   // Conservative, one-shot gate based on fresh observations and scene stability.
   function sceneSignature(rgba,w,h){
     const signature=new Uint8Array(16*16);
@@ -110,5 +132,5 @@
       return {state:'holding',progress};
     }
   }
-  const api={sample,alphaMap,edgeMap,distanceField,match,hint,sceneSignature,stableScene,AutoGate};root.SnapAlignment=api;if(typeof module!=='undefined')module.exports=api;
+  const api={sample,alphaMap,edgeMap,distanceField,match,hint,guide,sceneSignature,stableScene,AutoGate};root.SnapAlignment=api;if(typeof module!=='undefined')module.exports=api;
 })(globalThis);

@@ -146,3 +146,7 @@ Les seuils sont à valider sur téléphone et avec des scènes réelles ; la mes
 ## Correction 0.20.1 — Accès à l'aide
 
 La page de référence propose désormais **Utiliser avec aide au cadrage** pour activer directement la comparaison. Le bouton **Aide au cadrage** (ou **Aide activée**) dispose de son propre groupe de commandes dans le viseur, avec Auto lorsque celui-ci est disponible. La version de l'interface est affichée dans les réglages indépendamment de la version du cache hors connexion.
+
+## Correction 0.20.2 — Flèches de cadrage
+
+Le viseur affiche une grande flèche (huit directions possibles) indiquant où orienter le téléphone, et non dans quel sens déplacer le sujet. Les directions diagonales combinent les écarts horizontal et vertical. Deux flèches divergentes ou convergentes et un libellé invitent respectivement à rapprocher ou éloigner le téléphone. Un repère circulaire vert indique une correspondance proche. Une scène ambiguë ou une référence insuffisante ne génère pas de fausse direction. Le seuil de déclenchement automatique reste inchangé.

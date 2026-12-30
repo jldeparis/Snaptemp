@@ -26,6 +26,15 @@ assert.equal(a.hint(result([0,12,1])),'Ramenez le sujet vers le haut');
 assert.equal(a.hint(result([0,-12,1])),'Ramenez le sujet vers le bas');
 assert.equal(a.hint(result([0,0,.8])),'Rapprochez-vous du sujet');
 assert.equal(a.hint(result([0,0,1.2])),'Éloignez-vous du sujet');
+// Arrows describe the direction to aim the phone, not the apparent subject motion.
+for(const [dx,dy,glyph] of [[12,0,'→'],[-12,0,'←'],[0,-12,'↑'],[0,12,'↓'],[12,-12,'↗'],[-12,-12,'↖'],[12,12,'↘'],[-12,12,'↙']]){
+  const g=a.guide(result([dx,dy,1]));assert.equal(g.kind,'direction');assert.equal(g.glyph,glyph);assert.match(g.label,/^Visez /);
+}
+assert.equal(a.guide(result([0,0,.8])).label,'Rapprochez le téléphone');
+assert.equal(a.guide(result([0,0,1.2])).label,'Éloignez le téléphone');
+assert.equal(a.guide(perfect).kind,'close');
+assert.equal(a.guide(result([-24,0,1],[24,0,1])).glyph,'');
+assert.equal(a.guide({...perfect,score:50}).glyph,'');
 assert.equal(result([-24,0,1],[24,0,1]).reliable,false);
 assert.equal(a.match(p,new Uint8Array(w*h),w,h).reason,'scene');
 assert.equal(a.match(p,new Uint8Array(w*h).fill(1),w,h).reason,'scene');
@@ -39,6 +48,8 @@ const els=new Map();const $=id=>{if(!els.has(id))els.set(id,{classList:{toggle()
 let scheduled=0,cleared=0,dialog=false;
 const c={$,reference:{},referenceVisible:true,alignmentEnabled:true,alignmentTimer:null,alignmentTarget:{},autoCapture:null,autoNotice:'',demo:false,stream:null,video:{videoWidth:144,videoHeight:100},busy:false,referenceAligning:false,hasSource:()=>true,document:{visibilityState:'visible',querySelector:()=>dialog?{}:null},setTimeout:()=>++scheduled,clearTimeout:()=>cleared++};
 vm.createContext(c);vm.runInContext(html.slice(html.indexOf('function stopAlignmentTimer()'),html.indexOf('function syncReferencePreview()')),c);
+c.renderAlignmentDirection(a.guide(right));assert.equal($('alignmentArrow').hidden,false);assert.equal($('alignmentArrow').textContent,'↗');assert.equal($('alignmentFeedback').dataset.state,'direction');
+c.renderAlignmentDirection(a.guide({reliable:false,reason:'scene',detail:'dense'}));assert.equal($('alignmentArrow').hidden,true);assert.equal($('alignmentArrow').textContent,'');
 c.refreshAlignmentGuide();assert.equal(c.alignmentTimer,1);
 c.busy=true;c.alignmentTick();assert.equal($('alignmentFeedback').hidden,true);assert.equal(c.alignmentTimer,2);
 c.busy=false;dialog=true;assert.equal(c.alignmentActive(),false);
