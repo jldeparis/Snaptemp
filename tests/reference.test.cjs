@@ -55,6 +55,7 @@ vm.runInContext(block,ctx);
   $('useReferenceWithHelp').onclick();assert.equal($('referenceEditor').open,false);assert.equal($('alignmentActions').hidden,false);assert.equal($('alignmentAssist').textContent,'Aide activée');
   $('alignmentAssist').onclick();assert.equal($('alignmentAssist').textContent,'Aide au cadrage');
   $('openReference').onclick();$('useReference').onclick();assert.equal($('alignmentAssist').textContent,'Aide au cadrage');
+  $('liveContours').onclick();assert.equal($('alignmentAssist').textContent,'Aide activée');$('liveContours').onclick();
   $('openReference').onclick();
   assert.equal($('referenceOriginal').hidden,false);assert.equal($('referencePreview').hidden,false);assert.deepEqual(painted.get('referencePreview'),painted.get('referenceCanvas'));
   $('referenceViewOriginal').onclick();assert.equal($('referencePreview').hidden,true);assert.equal($('referenceOriginal').style.opacity,'1');

@@ -77,7 +77,7 @@
     const spatial=Float32Array.from(distance,d=>Math.max(0,1-d*factor/radius));
     return {width,height,factor,spatial,fields};
   }
-  function match(points,map,w,h){
+  function match(points,map,w,h,allowDeformation=false){
     if(w<16||h<16||!points||points.length<12||map.length!==w*h)return {reliable:false,reason:'reference'};
     if(!map.some(Boolean))return {reliable:false,reason:'scene',detail:'weak'};
     const unique=[...new Map(points.filter(p=>Number.isFinite(p.x)&&Number.isFinite(p.y)&&p.x>=0&&p.x<w&&p.y>=0&&p.y<h).map(p=>[Math.round(p.y)*w+Math.round(p.x),{x:Math.min(w-1,Math.round(p.x)),y:Math.min(h-1,Math.round(p.y)),orientation:p.orientation}])).values()];
@@ -150,8 +150,72 @@
     const rival=refined.filter(c=>Math.hypot(c.dx-best.dx,c.dy-best.dy)>separation||Math.abs(c.scale-best.scale)>=.17||Math.abs(c.angle-best.angle)>=24).reduce((max,c)=>Math.max(max,c.score),0);
     const margin=best.score-rival;
     const reliable=best.score>=.56&&margin>=(best.score>=.86?.035:.065);
-    return {method:'directional',reliable,reason:reliable?'ok':'ambiguous',score:Math.round(current.score*100),best:Math.round(best.score*100),margin,dx:best.dx,dy:best.dy,scale:best.scale,angle:best.angle,width:w,height:h};
+    const result={method:'directional',reliable,reason:reliable?'ok':'ambiguous',score:Math.round(current.score*100),best:Math.round(best.score*100),margin,dx:best.dx,dy:best.dy,scale:best.scale,angle:best.angle,width:w,height:h};
+    if(!allowDeformation||best.score<.36||best.score>=.94)return result;
+    // A bounded affine refinement can recover an elliptical image deformation
+    // when an isotropic search or independent projective registration is insufficient.
+    // It is advisory only, and cannot authorize automatic capture.
+    function affineMatrix(scale,angle,strain,axis){
+      const theta=angle*Math.PI/180,phi=axis*Math.PI/180,c=Math.cos(theta),s=Math.sin(theta),u=Math.cos(phi),v=Math.sin(phi),a=Math.exp(strain),b=1/a;
+      const xx=a*u*u+b*v*v,xy=(a-b)*u*v,yy=a*v*v+b*u*u;
+      return [scale*(c*xx-s*xy),scale*(c*xy-s*yy),scale*(s*xx+c*xy),scale*(s*xy+c*yy)];
+    }
+    function affineOffsets(level,matrix){
+      const [a,b,c,d]=matrix;
+      return weighted.map(p=>{
+        const x=p.x-cx,y=p.y-cy,t=p.orientation*Math.PI/BINS,tx=Math.cos(t),ty=Math.sin(t);
+        const bin=p.orientation===UNKNOWN?UNKNOWN:(Math.round(Math.atan2(c*tx+d*ty,a*tx+b*ty)*BINS/Math.PI)+2*BINS)%BINS;
+        return {x:(cx+a*x+b*y)/level.factor,y:(cy+c*x+d*y)/level.factor,weight:p.weight,field:bin===UNKNOWN?level.spatial:level.fields[bin]};
+      });
+    }
+    const affineCandidates=[];let affineBest=null;
+    function evaluateAffine(seed,strain,axis,scale,angle,extent,step){
+      if(strain<.06||strain>.38||scale<.65||scale>1.38||Math.abs(angle)>42)return;
+      const matrix=affineMatrix(scale,angle,strain,axis),offset=affineOffsets(fine,matrix);
+      for(let y=-extent;y<=extent;y+=step)for(let x=-extent;x<=extent;x+=step){
+        const dx=seed.dx+x,dy=seed.dy+y;if(Math.abs(dx)>rx||Math.abs(dy)>ry)continue;
+        const candidate={...evaluate(fine,offset,dx,dy,scale,angle),strain,axis,matrix};
+        affineCandidates.push(candidate);if(!affineBest||candidate.score>affineBest.score)affineBest=candidate;
+      }
+    }
+    const affineSeeds=[best,current];
+    for(const c of [...refined].sort((a,b)=>b.score-a.score)){
+      if(affineSeeds.every(s=>Math.hypot(c.dx-s.dx,c.dy-s.dy)>separation||Math.abs(c.scale-s.scale)>=.17||Math.abs(c.angle-s.angle)>=24))affineSeeds.push(c);
+      if(affineSeeds.length>=5)break;
+    }
+    for(const seed of affineSeeds)for(const strain of [.10,.20,.30])for(const axis of [0,45,90,135])for(const ds of [-.08,0,.08])for(const da of [-7.5,0,7.5])evaluateAffine(seed,strain,axis,seed.scale+ds,seed.angle+da,2,2);
+    if(!affineBest)return result;
+    const seed=affineBest;
+    for(const ds of [-.04,0,.04])for(const da of [-3.75,0,3.75])for(const strain of [seed.strain-.04,seed.strain,seed.strain+.04])for(const axis of [seed.axis-22.5,seed.axis,seed.axis+22.5])evaluateAffine(seed,strain,axis,seed.scale+ds,seed.angle+da,1,1);
+    const q=affineBest;
+    let alternative=Math.max(rival,...affineCandidates.filter(c=>Math.hypot(c.dx-q.dx,c.dy-q.dy)>separation||Math.abs(c.scale-q.scale)>=.17||Math.abs(c.angle-q.angle)>=24).map(c=>c.score));
+    if(q.score<.70||q.score-best.score<.07||q.score-alternative<.06)return result;
+    // Independently search the entire translation window with the winning
+    // deformation, so a second copy cannot be missed by local refinement.
+    const globalOffset=affineOffsets(coarse,q.matrix),other=[];
+    for(let y=-Math.floor(ry/step)*step;y<=ry;y+=step)for(let x=-Math.floor(rx/step)*step;x<=rx;x+=step){
+      if(Math.hypot(x-q.dx,y-q.dy)>separation)other.push(evaluate(coarse,globalOffset,x,y,q.scale,q.angle));
+    }
+    const rivalSeeds=[];other.sort((a,b)=>b.score-a.score);
+    for(const c of other){
+      if(rivalSeeds.every(s=>Math.hypot(s.dx-c.dx,s.dy-c.dy)>step*1.5))rivalSeeds.push(c);
+      if(rivalSeeds.length>=6)break;
+    }
+    const exactOffset=affineOffsets(fine,q.matrix);
+    for(const c of rivalSeeds)for(let y=-half;y<=half;y++)for(let x=-half;x<=half;x++){
+      const dx=c.dx+x,dy=c.dy+y;
+      if(Math.abs(dx)>rx||Math.abs(dy)>ry||Math.hypot(dx-q.dx,dy-q.dy)<=separation)continue;
+      alternative=Math.max(alternative,evaluate(fine,exactOffset,dx,dy,q.scale,q.angle).score);
+    }
+    if(q.score-alternative<.06)return result;
+    const [a,b,c,d]=q.matrix,outline=Array.from({length:49},(_,i)=>{const t=i/48*Math.PI*2;return {x:a*Math.cos(t)+b*Math.sin(t),y:c*Math.cos(t)+d*Math.sin(t)};});
+    // The affine search is centered on the spatially balanced reference points;
+    // express the resulting translation at the center of the displayed frame.
+    const x=w/2-cx,y=h/2-cy,dx=q.dx+(a-1)*x+b*y,dy=q.dy+c*x+(d-1)*y;
+    const marker={x:Math.max(4,Math.min(96,50+100*dx/w)),y:Math.max(4,Math.min(96,50+100*dy/h))};
+    return {...result,deformation:{marker,outline,north:outline[36],scale:q.scale,ready:false,provisional:true,confidence:q.score,improvement:q.score-best.score}};
   }
+
   function hint(result){
     if(!result.reliable)return result.reason==='reference'?'Référence peu contrastée':result.reason==='scene'?'Contours de la scène insuffisants':'Repère ambigu — ajustez le cadrage';
     const {dx,dy,scale,width,height,score}=result;
