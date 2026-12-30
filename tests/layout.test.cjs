@@ -20,4 +20,10 @@ for(const id of ['referenceOriginal','referencePreview','referenceMode','referen
 assert.match(html,/grid-template-areas:"head" "inspect" "options" "footer"/);
 assert.match(html,/grid-template-areas:"head head" "inspect options" "inspect footer"/);
 assert.ok(!html.match(/<dialog id="settings">[\s\S]*?<input[^>]*id="referenceFile"[^>]*>[\s\S]*?<\/dialog>/)?.[0]?.split('</dialog>')[0]?.includes('referenceFile'));
+const header=view.match(/<header>[\s\S]*?<\/header>/)[0];
+for(const id of ['openReference','flipCamera','openSettings'])assert.ok(header.includes('id="'+id+'"'));
+assert.match(header,/<button id="flipCamera"[^>]*>Caméra<\/button>/);
+assert.ok(!/id="flipCamera"[^>]*disabled/.test(header));
+assert.match(html,/\.app header \.top-overlay\{position:static;/);
+assert.match(html,/\$\('flipCamera'\)\.disabled=busy\|\|starting;/);
 console.log('PASS: capture mode overlay, accessible capture controls, landscape rail structure');

@@ -23,6 +23,7 @@ const media={async enumerateDevices(){return entries;},async getUserMedia(c){
 const context=vm.createContext({$,SnapCamera:C,navigator:{mediaDevices:media},window:{isSecureContext:true},document:{createElement:()=>({})},localStorage:{getItem:k=>store.get(k),setItem:(k,v)=>store.set(k,v)},video:{videoWidth:1920,play:async()=>{},classList:{toggle(){},add(){},remove(){}}},demoCanvas:{},cancelAnimationFrame(){},updateReferenceOverlay(){},status(){},savePrefs(){},token:0,raf:0,demo:false,lastCameraError:null,stream:null,facing:'environment',busy:false,starting:false,prefs:{mode:'photo',mirror:true},refresh(){vm.runInContext('refreshCameraControls()',context);}});
 vm.runInContext(html.slice(html.indexOf('// Device IDs are stored locally'),html.indexOf('function flash(){')),context);
 (async()=>{
+ await vm.runInContext('openCameraPicker()',context);assert.equal($('cameraPicker').open,true);assert.match($('cameraPickerStatus').textContent,/Avant ou Arrière/);$('cameraPicker').close();
  assert.equal(await vm.runInContext('startPreferredCamera()',context),true);assert.equal(calls[0].video.facingMode.ideal,'environment');
  assert.equal($('cameraDevice').children.length,3);assert.equal($('cameraDevice').value,'main');assert.equal($('cameraZoomRow').hidden,false);
  assert.equal(await vm.runInContext("chooseCamera('environment','wide')",context),true);assert.equal(tracks[0].stopped,true);assert.equal(calls.at(-1).video.deviceId.exact,'wide');

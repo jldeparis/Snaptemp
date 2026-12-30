@@ -187,14 +187,23 @@
 #cameraPicker select,#cameraPicker input[type=range]{grid-column:1/-1;width:100%;max-width:none;accent-color:var(--accent)}
 #cameraPicker p{font-size:12px;color:var(--muted);margin:5px 0}
 @media(orientation:landscape){#cameraPicker[open]{inset:0 0 0 auto;margin:auto 0;width:min(360px,46vw);max-height:95dvh;border-radius:16px 0 0 16px}}
+/* A single header row prevents camera controls from overlapping the brand or settings. */
+.app header{display:flex;align-items:center;justify-content:space-between;gap:4px}
+.app header .brand{min-width:0;flex:0 1 auto;overflow:hidden}
+.app header .brand>span:last-child{overflow:hidden;text-overflow:ellipsis;white-space:nowrap;min-width:0}
+.app header .brand-mark{flex-shrink:0}
+.app header .top-overlay{position:static;inset:auto;z-index:auto;display:flex;flex:0 0 auto;align-items:center;gap:4px;pointer-events:auto}
+.app header .top-overlay .flip{width:auto;min-width:64px;height:44px;padding:0 9px;font-size:13px;font-weight:650;white-space:nowrap}
+.app header .top-overlay .ref-toggle{font-size:13px}
+.app header .top-overlay button{flex-shrink:0}
 </style>
 </head>
 <body>
 <main class="app" id="captureApp">
 <section class="viewfinder" id="cameraView" aria-label="Aperçu de la caméra">
-<header><div class="brand"><span class="brand-mark" aria-hidden="true"></span><span>Snap<span class="accent">Tempo</span></span></div><button id="openSettings" class="icon-button" aria-label="Réglages" title="Réglages">⚙</button></header>
+<header><div class="brand"><span class="brand-mark" aria-hidden="true"></span><span>Snap<span class="accent">Tempo</span></span></div><div class="top-overlay"><button id="openReference" class="tag ref-toggle" aria-label="Ouvrir la photo de référence">Réf.</button><button id="flipCamera" class="tag flip" aria-label="Choisir la caméra" title="Choisir la caméra">Caméra</button><button id="openSettings" class="icon-button" aria-label="Réglages" title="Réglages">⚙</button></div></header>
 <video id="video" autoplay muted playsinline></video><canvas id="demoCanvas" width="640" height="480" hidden></canvas><canvas id="referenceCanvas" aria-hidden="true" hidden></canvas><div id="placeholder" class="placeholder"><div class="camera-symbol" aria-hidden="true"><i></i></div><button id="startCamera" class="primary">Activer la caméra</button><details class="other-options"><summary>Autres options</summary><div class="local-tools"><button id="diagnosticsButton">Diagnostic caméra</button><button id="demoButton">Mode démo</button><button id="importPhoto">Photo système</button><button id="importVideo">Vidéo vers GIF</button></div></details><p id="diagnostic" class="diagnostic" role="status" hidden></p><input id="filePhoto" type="file" accept="image/*" hidden><input id="fileVideo" type="file" accept="video/*" hidden></div>
-<div class="top-overlay"><button id="openReference" class="tag ref-toggle" aria-label="Ouvrir la photo de référence">Réf.</button><button id="flipCamera" class="tag flip" disabled aria-label="Choisir la caméra" title="Choisir la caméra">Cam</button></div>
+
 <div id="countdown" class="countdown" aria-live="assertive" hidden></div><div id="recording" class="recording" hidden><span></span> GIF en cours <b id="progressText"></b></div><div id="flash" class="flash"></div>
 <div class="mode" role="group" aria-label="Mode de capture"><button data-mode="photo" class="active" aria-pressed="true">Photo</button><button data-mode="selfie" aria-pressed="false">Selfie</button><button data-mode="gif" aria-pressed="false">GIF animé</button></div>
 <div class="bottom-overlay"><span id="status" role="status" hidden></span><button id="cancel" class="tag" hidden>Annuler</button><div id="referenceTools" hidden><button id="referenceToggle" class="tag" aria-pressed="true" aria-label="Masquer la référence">Masquer</button><button id="referenceAlign" class="tag" aria-pressed="false">Aligner</button><button id="referenceReset" class="tag">Recentrer</button></div></div>
@@ -213,7 +222,7 @@
 <label id="cameraZoomRow" hidden>Zoom <output id="cameraZoomValue">1×</output><input id="cameraZoom" type="range" min="1" max="1" step="0.1" value="1"></label>
 <p id="cameraPickerStatus" role="status" hidden></p>
 </dialog>
-<dialog id="settings"><div class="dialog-head"><h2>Réglages</h2><button data-close="settings" class="icon-button" aria-label="Fermer">×</button></div><label>Retardateur<select id="captureDelay"><option value="0">Sans délai</option><option value="3" selected>3 secondes</option><option value="5">5 secondes</option><option value="10">10 secondes</option></select></label><label>Durée du GIF<select id="gifDuration"><option value="2">2 secondes</option><option value="3" selected>3 secondes</option><option value="5">5 secondes</option></select></label><label>Images par seconde<select id="gifFps"><option value="4" selected>4 i/s</option><option value="6">6 i/s</option><option value="8">8 i/s</option></select></label><label>Taille maximale du GIF<select id="gifSize"><option value="240">240 px</option><option value="360" selected>360 px</option><option value="480">480 px</option></select></label><label class="check"><input type="checkbox" id="mirror" checked> Enregistrer les selfies en miroir</label><button id="openReferenceSettings" class="secondary">Photo de référence</button><button id="stopCamera" class="secondary">Désactiver la caméra</button></dialog>
+<dialog id="settings"><div class="dialog-head"><h2>Réglages</h2><button data-close="settings" class="icon-button" aria-label="Fermer">×</button></div><label>Retardateur<select id="captureDelay"><option value="0">Sans délai</option><option value="3" selected>3 secondes</option><option value="5">5 secondes</option><option value="10">10 secondes</option></select></label><label>Durée du GIF<select id="gifDuration"><option value="2">2 secondes</option><option value="3" selected>3 secondes</option><option value="5">5 secondes</option></select></label><label>Images par seconde<select id="gifFps"><option value="4" selected>4 i/s</option><option value="6">6 i/s</option><option value="8">8 i/s</option></select></label><label>Taille maximale du GIF<select id="gifSize"><option value="240">240 px</option><option value="360" selected>360 px</option><option value="480">480 px</option></select></label><label class="check"><input type="checkbox" id="mirror" checked> Enregistrer les selfies en miroir</label><button id="openCameraSettings" class="secondary">Choisir la caméra</button><button id="openReferenceSettings" class="secondary">Photo de référence</button><button id="stopCamera" class="secondary">Désactiver la caméra</button></dialog>
 <dialog id="referenceEditor" class="empty" aria-labelledby="referenceTitle">
   <div class="reference-editor-head"><button id="referenceBack" class="secondary" aria-label="Retour à la caméra">Retour</button><h2 id="referenceTitle">Photo de référence</h2><button id="removeReference" class="secondary" hidden>Retirer</button></div>
   <div class="reference-inspect">
@@ -292,7 +301,7 @@ function refresh(){
   $('captureApp').classList.toggle('capturing',busy);
   document.querySelectorAll('[data-mode]').forEach(b=>{const selected=b.dataset.mode===prefs.mode;b.classList.toggle('active',selected);b.setAttribute('aria-pressed',selected);b.disabled=busy||starting;});
   $('shutter').disabled=!hasSource()||busy||starting;$('shutter').classList.toggle('gif',prefs.mode==='gif');$('shutter').setAttribute('aria-label',prefs.mode==='gif'?'Enregistrer un GIF':'Prendre une photo');
-  $('flipCamera').disabled=!stream||busy||starting;$('startCamera').disabled=starting;$('openSettings').disabled=busy||starting;$('galleryButton').disabled=busy;$('cancel').hidden=!busy;
+  $('flipCamera').disabled=busy||starting;$('startCamera').disabled=starting;$('openSettings').disabled=busy||starting;$('galleryButton').disabled=busy;$('cancel').hidden=!busy;
   $('sound').setAttribute('aria-pressed',prefs.sound);$('soundIcon').textContent=prefs.sound?'♪':'×';
   $('captureDelay').value=prefs.delay;$('captureDelay').disabled=busy||starting;
   $('gifDuration').value=prefs.duration;$('gifFps').value=prefs.fps;$('gifSize').value=prefs.size;$('mirror').checked=prefs.mirror;
@@ -371,8 +380,10 @@ async function chooseCamera(target,id='',allowFallback=false){
   return false;
 }
 async function openCameraPicker(){
-  if(!stream||starting||busy)return;
+  if(starting||busy)return;
+  if($('settings').open)$('settings').close();
   pickerStatus('');$('cameraPicker').showModal();refreshCameraControls();await scanCameras();
+  if(!stream)pickerStatus('Choisissez Avant ou Arrière pour activer la caméra.');
 }
 function applyCameraZoom(value){
   const track=stream?.getVideoTracks()[0],range=SnapCamera.zoomRange(track);
@@ -626,7 +637,7 @@ $('randomEffect').onclick=()=>{
 };
 $('preview').addEventListener('close',()=>{if($('preview').open)return;editRevision++;stopThumbs();editSource=null;thumbRaw=null;subjectRaw=null;subjectMask=null;maskKey='';editBackground=null;backgroundLoadId++;trackCache=null;guideMode=false;drawing=false;current=null;exportReady(false);$('previewImage').removeAttribute('src');});
 $('startCamera').onclick=startPreferredCamera;
-$('flipCamera').onclick=openCameraPicker;
+$('flipCamera').onclick=openCameraPicker;$('openCameraSettings').onclick=openCameraPicker;
 $('cameraFront').onclick=()=>chooseCamera('user',preferredCamera('user'),true);
 $('cameraRear').onclick=()=>chooseCamera('environment',preferredCamera('environment'),true);
 $('cameraDevice').onchange=e=>{const id=e.target.value;if(id&&id!==cameraDeviceId)chooseCamera(facing,id,false);};
