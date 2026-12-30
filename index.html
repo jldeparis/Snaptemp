@@ -144,15 +144,39 @@
 #referenceCanvas{position:absolute;z-index:1;pointer-events:none;max-width:none;max-height:none;object-fit:fill;transform:none}
 .app .top-overlay .ref-toggle{margin-right:0;min-width:44px;min-height:44px;padding:0 8px}
 .app .top-overlay .ref-toggle.active{border-color:var(--accent);color:var(--accent)}
-.reference-settings{border:1px solid var(--line);border-radius:12px;padding:10px;margin:12px 0}
-.reference-settings summary{cursor:pointer;font-weight:600;padding:4px 0}
-.reference-settings[open] summary{margin-bottom:10px}
-.reference-settings button{width:100%}
-.reference-settings label{margin:10px 0}
-.reference-settings .reference-range{display:grid;grid-template-columns:1fr auto;gap:6px 12px}.reference-settings input[type=range]{grid-column:1/-1;width:100%;accent-color:var(--accent)}
-.reference-settings output{color:var(--muted);font-size:12px}
-#referenceTools{display:flex;gap:6px;margin-left:auto}#referenceTools button.active{border-color:var(--accent);color:var(--accent)}.viewfinder.reference-aligning{touch-action:none;cursor:move}
-#referenceStatus{font-size:12px;color:var(--muted);margin:8px 0 0}
+#referenceTools button.active{border-color:var(--accent);color:var(--accent)}.viewfinder.reference-aligning{touch-action:none;cursor:move}
+/* Reference editor occupies the viewport, while keeping the camera session alive. */
+#referenceEditor[open]{position:fixed;inset:0;margin:0;width:100%;max-width:none;height:100dvh;max-height:none;border:0;border-radius:0;background:var(--bg);padding:max(8px,env(safe-area-inset-top)) max(12px,env(safe-area-inset-right)) max(8px,env(safe-area-inset-bottom)) max(12px,env(safe-area-inset-left));display:grid;grid-template-areas:"head" "inspect" "options" "footer";grid-template-rows:auto minmax(160px,1.25fr) minmax(0,1fr) auto;gap:8px;overflow:hidden}
+#referenceEditor.empty[open]{grid-template-areas:"head" "inspect";grid-template-rows:auto minmax(0,1fr)}
+.reference-editor-head{grid-area:head;display:flex;align-items:center;gap:8px;min-height:44px}
+.reference-editor-head h2{flex:1;font-size:17px;margin:0;line-height:1.2}
+.reference-editor-head button{min-height:42px;padding:8px 10px;font-size:13px}
+#removeReference{color:var(--muted)}
+.reference-inspect{grid-area:inspect;display:grid;grid-template-rows:minmax(0,1fr) auto auto;min-height:0;gap:6px;min-width:0}
+.reference-stage{position:relative;display:grid;place-items:center;min-height:0;overflow:hidden;isolation:isolate;border-radius:12px;background:#15171a;border:1px solid var(--line)}
+.reference-stage.layer-only{background-color:#74777b;background-image:conic-gradient(#95989b 25%,#74777b 0 50%,#95989b 0 75%,#74777b 0);background-size:20px 20px}
+.reference-stage canvas{position:absolute;inset:0;width:100%;height:100%;object-fit:contain;pointer-events:none}
+#referenceEmpty{display:grid;place-items:center;padding:16px}
+.reference-tabs{display:grid;grid-template-columns:repeat(3,minmax(0,1fr));gap:3px;padding:3px;border-radius:10px;background:var(--panel)}
+.reference-tabs button{border:0;border-radius:7px;min-height:36px;font-size:12px;padding:5px 3px;background:transparent;color:var(--muted)}
+.reference-tabs button.active{background:#30343b;color:var(--accent)}
+#referenceStatus{font-size:12px;color:var(--muted);margin:0;line-height:1.3;min-height:15px;overflow-wrap:anywhere}
+.reference-options{grid-area:options;min-height:0;min-width:0;overflow:auto;overscroll-behavior:contain;padding:0 2px 2px;display:grid;align-content:start;gap:6px}
+#referenceEditor .reference-options label{margin:0;font-size:13px}
+.reference-options .reference-select{display:flex;gap:8px;justify-content:space-between}
+.reference-select select{max-width:65%;min-height:36px;padding:5px 8px;font-size:13px}
+.reference-options .reference-range{display:grid;grid-template-columns:1fr auto;gap:0 8px;align-items:center}
+.reference-options input[type=range]{grid-column:1/-1;width:100%;height:26px;margin:0;accent-color:var(--accent)}
+.reference-options output{color:var(--muted);font-size:12px;min-width:38px;text-align:right}
+.reference-footer{grid-area:footer;display:grid;grid-template-columns:1fr 1fr;gap:8px}
+.reference-footer button{min-height:44px;font-size:13px;padding:8px 6px}
+#referenceTools{display:flex;gap:4px;margin-left:auto}
+#referenceTools button{padding:7px 9px}
+@media(orientation:landscape){
+ #referenceEditor[open]{grid-template-columns:minmax(0,1.25fr) minmax(215px,.9fr);grid-template-rows:auto minmax(0,1fr) auto;grid-template-areas:"head head" "inspect options" "inspect footer";gap:8px 12px}
+ #referenceEditor.empty[open]{grid-template-columns:1fr;grid-template-rows:auto minmax(0,1fr);grid-template-areas:"head" "inspect"}
+}
+@media(orientation:portrait) and (max-height:590px){#referenceEditor[open]{grid-template-rows:auto minmax(100px,1fr) minmax(0,.95fr) auto;gap:5px}}
 </style>
 </head>
 <body>
@@ -160,10 +184,10 @@
 <section class="viewfinder" id="cameraView" aria-label="Aperçu de la caméra">
 <header><div class="brand"><span class="brand-mark" aria-hidden="true"></span><span>Snap<span class="accent">Tempo</span></span></div><button id="openSettings" class="icon-button" aria-label="Réglages" title="Réglages">⚙</button></header>
 <video id="video" autoplay muted playsinline></video><canvas id="demoCanvas" width="640" height="480" hidden></canvas><canvas id="referenceCanvas" aria-hidden="true" hidden></canvas><div id="placeholder" class="placeholder"><div class="camera-symbol" aria-hidden="true"><i></i></div><button id="startCamera" class="primary">Activer la caméra</button><details class="other-options"><summary>Autres options</summary><div class="local-tools"><button id="diagnosticsButton">Diagnostic caméra</button><button id="demoButton">Mode démo</button><button id="importPhoto">Photo système</button><button id="importVideo">Vidéo vers GIF</button></div></details><p id="diagnostic" class="diagnostic" role="status" hidden></p><input id="filePhoto" type="file" accept="image/*" hidden><input id="fileVideo" type="file" accept="video/*" hidden></div>
-<div class="top-overlay"><button id="referenceToggle" class="tag ref-toggle" hidden aria-pressed="true" aria-label="Masquer la référence">Réf.</button><button id="flipCamera" class="tag flip" disabled aria-label="Changer de caméra">⇄</button></div>
+<div class="top-overlay"><button id="openReference" class="tag ref-toggle" aria-label="Ouvrir la photo de référence">Réf.</button><button id="flipCamera" class="tag flip" disabled aria-label="Changer de caméra">⇄</button></div>
 <div id="countdown" class="countdown" aria-live="assertive" hidden></div><div id="recording" class="recording" hidden><span></span> GIF en cours <b id="progressText"></b></div><div id="flash" class="flash"></div>
 <div class="mode" role="group" aria-label="Mode de capture"><button data-mode="photo" class="active" aria-pressed="true">Photo</button><button data-mode="selfie" aria-pressed="false">Selfie</button><button data-mode="gif" aria-pressed="false">GIF animé</button></div>
-<div class="bottom-overlay"><span id="status" role="status" hidden></span><button id="cancel" class="tag" hidden>Annuler</button><div id="referenceTools" hidden><button id="referenceAlign" class="tag" aria-pressed="false">Aligner</button><button id="referenceReset" class="tag">Recentrer</button></div></div>
+<div class="bottom-overlay"><span id="status" role="status" hidden></span><button id="cancel" class="tag" hidden>Annuler</button><div id="referenceTools" hidden><button id="referenceToggle" class="tag" aria-pressed="true" aria-label="Masquer la référence">Masquer</button><button id="referenceAlign" class="tag" aria-pressed="false">Aligner</button><button id="referenceReset" class="tag">Recentrer</button></div></div>
 </section>
 <section class="controls" aria-label="Commandes de capture">
 <div class="shutter-row"><button id="galleryButton" class="gallery-button" aria-label="Ouvrir les captures"><span id="thumbnail" class="thumbnail">▧</span><small>Galerie</small></button><button id="shutter" class="shutter" aria-label="Prendre une photo" disabled><span></span></button><button id="sound" class="sound-button" aria-pressed="true" aria-label="Son du retardateur"><span id="soundIcon">♪</span><small>Son</small></button></div>
@@ -171,7 +195,28 @@
 </section>
 
 </main>
-<dialog id="settings"><div class="dialog-head"><h2>Réglages</h2><button data-close="settings" class="icon-button" aria-label="Fermer">×</button></div><label>Retardateur<select id="captureDelay"><option value="0">Sans délai</option><option value="3" selected>3 secondes</option><option value="5">5 secondes</option><option value="10">10 secondes</option></select></label><label>Durée du GIF<select id="gifDuration"><option value="2">2 secondes</option><option value="3" selected>3 secondes</option><option value="5">5 secondes</option></select></label><label>Images par seconde<select id="gifFps"><option value="4" selected>4 i/s</option><option value="6">6 i/s</option><option value="8">8 i/s</option></select></label><label>Taille maximale du GIF<select id="gifSize"><option value="240">240 px</option><option value="360" selected>360 px</option><option value="480">480 px</option></select></label><label class="check"><input type="checkbox" id="mirror" checked> Enregistrer les selfies en miroir</label><details class="reference-settings"><summary>Photo de référence</summary><button id="loadReference" class="secondary">Charger une photo</button><input id="referenceFile" type="file" accept="image/*" hidden><div id="referenceOptions" hidden><label>Affichage<select id="referenceMode"><option value="ai">Silhouette IA</option><option value="local">Silhouette locale</option><option value="edges">Contours détaillés</option><option value="photo">Photo entière</option></select></label><label class="check"><input type="checkbox" id="referenceVisible" checked> Afficher les contours</label><label class="reference-range">Opacité <output id="referenceOpacityValue">50 %</output><input type="range" id="referenceOpacity" min="0" max="100" value="50"></label><label class="reference-range" id="referenceThresholdRow">Seuil <output id="referenceThresholdValue">35 %</output><input type="range" id="referenceThreshold" min="0" max="100" value="35"></label><label class="reference-range" id="referenceSimplifyRow">Simplification <output id="referenceSimplifyValue">45 %</output><input type="range" id="referenceSimplify" min="0" max="100" value="45"></label><label id="referenceColorRow">Couleur<select id="referenceColor"><option value="#d9fb76">Vert clair</option><option value="#ffffff">Blanc</option><option value="#00e5ff">Cyan</option><option value="#000000">Noir</option></select></label><button id="removeReference" class="secondary">Retirer la référence</button></div><p id="referenceStatus" role="status" hidden></p></details><button id="stopCamera" class="secondary">Désactiver la caméra</button><a href="karateoke/" class="secondary" style="display:block;text-align:center;color:inherit;text-decoration:none;margin-top:12px">Karateoke</a></dialog>
+<dialog id="settings"><div class="dialog-head"><h2>Réglages</h2><button data-close="settings" class="icon-button" aria-label="Fermer">×</button></div><label>Retardateur<select id="captureDelay"><option value="0">Sans délai</option><option value="3" selected>3 secondes</option><option value="5">5 secondes</option><option value="10">10 secondes</option></select></label><label>Durée du GIF<select id="gifDuration"><option value="2">2 secondes</option><option value="3" selected>3 secondes</option><option value="5">5 secondes</option></select></label><label>Images par seconde<select id="gifFps"><option value="4" selected>4 i/s</option><option value="6">6 i/s</option><option value="8">8 i/s</option></select></label><label>Taille maximale du GIF<select id="gifSize"><option value="240">240 px</option><option value="360" selected>360 px</option><option value="480">480 px</option></select></label><label class="check"><input type="checkbox" id="mirror" checked> Enregistrer les selfies en miroir</label><button id="openReferenceSettings" class="secondary">Photo de référence</button><button id="stopCamera" class="secondary">Désactiver la caméra</button><a href="karateoke/" class="secondary" style="display:block;text-align:center;color:inherit;text-decoration:none;margin-top:12px">Karateoke</a></dialog>
+<dialog id="referenceEditor" class="empty" aria-labelledby="referenceTitle">
+  <div class="reference-editor-head"><button id="referenceBack" class="secondary" aria-label="Retour à la caméra">Retour</button><h2 id="referenceTitle">Photo de référence</h2><button id="removeReference" class="secondary" hidden>Retirer</button></div>
+  <div class="reference-inspect">
+    <div id="referenceStage" class="reference-stage">
+      <div id="referenceEmpty"><button id="loadReference" class="primary">Choisir une photo</button></div>
+      <canvas id="referenceOriginal" aria-label="Photo originale" hidden></canvas>
+      <canvas id="referencePreview" aria-label="Aperçu du calque de référence" hidden></canvas>
+    </div>
+    <div id="referenceTabs" class="reference-tabs" role="group" aria-label="Vue de l’aperçu" hidden><button id="referenceViewOriginal" aria-pressed="false">Original</button><button id="referenceViewLayer" aria-pressed="false">Calque</button><button id="referenceViewOverlay" class="active" aria-pressed="true">Superposé</button></div>
+    <p id="referenceStatus" role="status" hidden></p>
+  </div>
+  <div id="referenceOptions" class="reference-options" hidden>
+    <label class="reference-select">Traitement<select id="referenceMode"><option value="ai">Silhouette IA</option><option value="local">Silhouette locale</option><option value="edges">Contours détaillés</option><option value="photo">Photo entière</option></select></label>
+    <label class="reference-range">Opacité <output id="referenceOpacityValue">50 %</output><input type="range" id="referenceOpacity" min="0" max="100" value="50"></label>
+    <label class="reference-range" id="referenceThresholdRow">Seuil <output id="referenceThresholdValue">35 %</output><input type="range" id="referenceThreshold" min="0" max="100" value="35"></label>
+    <label class="reference-range" id="referenceSimplifyRow">Simplification <output id="referenceSimplifyValue">45 %</output><input type="range" id="referenceSimplify" min="0" max="100" value="45"></label>
+    <label class="reference-select" id="referenceColorRow">Couleur<select id="referenceColor"><option value="#d9fb76">Vert clair</option><option value="#ffffff">Blanc</option><option value="#00e5ff">Cyan</option><option value="#000000">Noir</option></select></label>
+  </div>
+  <div id="referenceFooter" class="reference-footer" hidden><button id="changeReference" class="secondary">Changer de photo</button><button id="useReference" class="primary">Utiliser</button></div>
+  <input id="referenceFile" type="file" accept="image/*" hidden>
+</dialog>
 <dialog id="gallery"><div class="dialog-head"><h2>Captures</h2><button data-close="gallery" class="icon-button" aria-label="Fermer">×</button></div><div id="captures" class="captures"></div></dialog>
 <dialog id="preview" class="editor"><div class="dialog-head"><h2 id="previewTitle">Retouche</h2><button data-close="preview" class="icon-button" aria-label="Fermer">×</button></div><img id="previewImage" alt="Aperçu de la capture"><canvas id="subjectGuide" aria-label="Marquer le sujet et le fond sur la photo" hidden></canvas><div class="edit-section" id="editSection"><div class="edit-heading"><select id="effectCategory" aria-label="Catégorie d’effets"></select><button id="randomEffect" class="subtle">Surprise</button></div><div id="effectGallery" class="edit-grid" role="group" aria-label="Galerie des effets"></div><div id="subjectPanel" class="subject-panel" hidden>
 <label>Fond<select id="subjectStyle"></select></label>
@@ -542,6 +587,7 @@ try{const stored=JSON.parse(localStorage.getItem('snaptempo-reference-prefs')||'
 for(const k of ['opacity','threshold','simplify'])if(Number.isFinite(stored[k]))refPrefs[k]=Math.max(0,Math.min(100,stored[k]));
 if(['#d9fb76','#ffffff','#00e5ff','#000000'].includes(stored.color))refPrefs.color=stored.color;
 if(['ai','local','edges','photo'].includes(stored.mode))refPrefs.mode=stored.mode;}catch{}
+let referencePreviewMode='overlay',referenceRenderTimer=null;
 let reference=null,referenceVisible=true,referenceLoadId=0,referenceMode=refPrefs.mode,referenceJob=null,referenceAligning=false,referencePose={x:0,y:0,scale:1,angle:0},referenceFrame=null;
 const referencePointers=new Map();
 function saveReferencePrefs(){try{localStorage.setItem('snaptempo-reference-prefs',JSON.stringify(refPrefs));}catch{}}
@@ -550,11 +596,12 @@ function updateReferenceOverlay(){
   const canvas=$('referenceCanvas'),toggle=$('referenceToggle'),view=$('cameraView');
   const w=demo?demoCanvas.width:video.videoWidth,h=demo?demoCanvas.height:video.videoHeight;
   const active=!!reference&&hasSource()&&!!w&&!!h;
-  toggle.hidden=!active;toggle.classList.toggle('active',referenceVisible);toggle.setAttribute('aria-pressed',String(referenceVisible));toggle.setAttribute('aria-label',referenceVisible?'Masquer la référence':'Afficher la référence');
-  $('referenceVisible').checked=referenceVisible;
+  toggle.hidden=!active;toggle.textContent=referenceVisible?'Masquer':'Afficher';toggle.setAttribute('aria-pressed',String(referenceVisible));toggle.setAttribute('aria-label',referenceVisible?'Masquer la référence':'Afficher la référence');
+  $('openReference').classList.toggle('active',!!reference&&referenceVisible);$('openReference').disabled=busy;
   canvas.hidden=!active||!referenceVisible;
   if(canvas.hidden||busy){referenceAligning=false;referencePointers.clear();}
-  $('referenceTools').hidden=canvas.hidden||busy;
+  $('referenceTools').hidden=!active||busy;
+  $('referenceAlign').hidden=canvas.hidden;$('referenceReset').hidden=canvas.hidden;
   $('referenceAlign').classList.toggle('active',referenceAligning);
   $('referenceAlign').setAttribute('aria-pressed',String(referenceAligning));
   $('referenceAlign').textContent=referenceAligning?'Terminer':'Aligner';
@@ -564,6 +611,31 @@ function updateReferenceOverlay(){
   referenceFrame=frame;
   const px=v=>Math.round(v*1000)/1000+'px';
   Object.assign(canvas.style,{left:px(frame.x+fit.x+referencePose.x*frame.width+fit.width*(1-referencePose.scale)/2),top:px(frame.y+fit.y+referencePose.y*frame.height+fit.height*(1-referencePose.scale)/2),width:px(fit.width*referencePose.scale),height:px(fit.height*referencePose.scale),opacity:String(refPrefs.opacity/100),transform:'rotate('+referencePose.angle+'deg)'});
+}
+function syncReferencePreview(){
+  const loaded=!!reference,editor=$('referenceEditor'),stage=$('referenceStage'),original=$('referenceOriginal'),layer=$('referencePreview');
+  editor.classList.toggle('empty',!loaded);
+  for(const id of ['referenceTabs','referenceOptions','referenceFooter','removeReference'])$(id).hidden=!loaded;
+  $('referenceEmpty').hidden=loaded;
+  original.hidden=!loaded||referencePreviewMode==='layer';
+  layer.hidden=!loaded||referencePreviewMode==='original';
+  original.style.opacity=referencePreviewMode==='overlay'?'0.65':'1';
+  layer.style.opacity=String(refPrefs.opacity/100);
+  stage.classList.toggle('layer-only',loaded&&referencePreviewMode==='layer');
+  for(const [id,mode] of [['referenceViewOriginal','original'],['referenceViewLayer','layer'],['referenceViewOverlay','overlay']]){
+    const selected=referencePreviewMode===mode;$(id).classList.toggle('active',selected);$(id).setAttribute('aria-pressed',String(selected));
+  }
+}
+function selectReferencePreview(mode){referencePreviewMode=mode;syncReferencePreview();}
+function openReferenceEditor(){
+  if(busy)return;
+  referenceAligning=false;referencePointers.clear();updateReferenceOverlay();
+  if($('settings').open)$('settings').close();
+  syncReferencePreview();if(!$('referenceEditor').open)$('referenceEditor').showModal();
+}
+function useReference(){
+  if(!reference)return;
+  setReferenceVisible(true);$('referenceEditor').close();
 }
 function referenceLocalMask(){
   if(!reference.localMask){
@@ -593,6 +665,7 @@ function renderReferenceContours(message){
     reference.bounds={x:(x0+x1+1)/(2*width),y:(y0+y1+1)/(2*height)};
   }
   ctx.putImageData(pixels,0,0);
+  const preview=$('referencePreview');preview.width=width;preview.height=height;preview.getContext('2d').putImageData(pixels,0,0);syncReferencePreview();
   $('referenceThresholdRow').hidden=referenceMode==='photo';
   $('referenceSimplifyRow').hidden=referenceMode==='photo'||referenceMode==='edges';
   $('referenceColorRow').hidden=referenceMode==='photo';
@@ -602,7 +675,7 @@ function renderReferenceContours(message){
 }
 function cancelReferenceAI(){if(referenceJob){clearTimeout(referenceJob.timer);referenceJob.worker.terminate();referenceJob=null;}}
 function selectReferenceMode(mode){
-  cancelReferenceAI();referenceMode=mode;$('referenceMode').value=mode;
+  cancelReferenceRender();cancelReferenceAI();referenceMode=mode;$('referenceMode').value=mode;
   if(!reference)return;
   if(mode!=='ai'||reference.aiMask){renderReferenceContours();return;}
   renderReferenceContours('Silhouette provisoire. Chargement de l’IA…');
@@ -633,7 +706,7 @@ function resetReferencePose(centerSubject=false){
 }
 async function loadReferenceFile(file){
   if(!file)return;
-  cancelReferenceAI();const id=++referenceLoadId;referenceStatus('Ouverture de la photo…');
+  cancelReferenceRender();cancelReferenceAI();const id=++referenceLoadId;referenceStatus('Ouverture de la photo…');
   const url=URL.createObjectURL(file);
   try{
     const img=new Image();img.src=url;await img.decode();
@@ -641,28 +714,33 @@ async function loadReferenceFile(file){
     const scale=Math.min(1,1024/Math.max(img.naturalWidth,img.naturalHeight));
     const canvas=document.createElement('canvas');canvas.width=Math.max(1,Math.round(img.naturalWidth*scale));canvas.height=Math.max(1,Math.round(img.naturalHeight*scale));
     const ctx=canvas.getContext('2d',{willReadFrequently:true});ctx.drawImage(img,0,0,canvas.width,canvas.height);
-    reference={width:canvas.width,height:canvas.height,rgba:ctx.getImageData(0,0,canvas.width,canvas.height).data,image:canvas};referenceVisible=true;$('referenceOptions').hidden=false;resetReferencePose();selectReferenceMode(refPrefs.mode);
+    reference={width:canvas.width,height:canvas.height,rgba:ctx.getImageData(0,0,canvas.width,canvas.height).data,image:canvas};referenceVisible=true;referencePreviewMode='overlay';const original=$('referenceOriginal');original.width=canvas.width;original.height=canvas.height;original.getContext('2d').drawImage(canvas,0,0);syncReferencePreview();resetReferencePose();selectReferenceMode(refPrefs.mode);
   }catch{if(id===referenceLoadId)referenceStatus('Image non compatible ou illisible.');}
   finally{URL.revokeObjectURL(url);}
 }
 function removeReference(){
-  cancelReferenceAI();referenceLoadId++;reference=null;$('referenceOptions').hidden=true;$('referenceCanvas').width=1;$('referenceCanvas').height=1;referenceStatus('');resetReferencePose();
+  cancelReferenceRender();cancelReferenceAI();referenceLoadId++;reference=null;for(const id of ['referenceOriginal','referencePreview','referenceCanvas']){$(id).width=1;$(id).height=1;}referenceStatus('');syncReferencePreview();resetReferencePose();
 }
 function setReferenceVisible(visible){referenceVisible=visible;updateReferenceOverlay();}
-$('loadReference').onclick=()=>$('referenceFile').click();
+$('openReference').onclick=openReferenceEditor;$('openReferenceSettings').onclick=openReferenceEditor;
+$('referenceBack').onclick=()=>$('referenceEditor').close();$('useReference').onclick=useReference;
+$('loadReference').onclick=$('changeReference').onclick=()=>$('referenceFile').click();
+for(const [id,mode] of [['referenceViewOriginal','original'],['referenceViewLayer','layer'],['referenceViewOverlay','overlay']])$(id).onclick=()=>selectReferencePreview(mode);
+function cancelReferenceRender(){if(referenceRenderTimer!==null){clearTimeout(referenceRenderTimer);referenceRenderTimer=null;}}
+function scheduleReferenceRender(){if(referenceRenderTimer!==null)return;referenceRenderTimer=setTimeout(()=>{referenceRenderTimer=null;renderReferenceContours();},80);}
+
 $('referenceFile').onchange=e=>{const file=e.target.files[0];e.target.value='';loadReferenceFile(file);};
 $('removeReference').onclick=removeReference;
 $('referenceToggle').onclick=()=>setReferenceVisible(!referenceVisible);
-$('referenceVisible').onchange=e=>setReferenceVisible(e.target.checked);
 $('referenceMode').value=refPrefs.mode;
 $('referenceMode').onchange=e=>{refPrefs.mode=e.target.value;saveReferencePrefs();selectReferenceMode(refPrefs.mode);};
 for(const [id,key] of [['referenceOpacity','opacity'],['referenceThreshold','threshold'],['referenceSimplify','simplify']]){
   $(id).value=refPrefs[key];$(id+'Value').textContent=refPrefs[key]+' %';
-  $(id).oninput=e=>{refPrefs[key]=Number(e.target.value);$(id+'Value').textContent=refPrefs[key]+' %';if(key==='opacity')updateReferenceOverlay();};
-  $(id).onchange=e=>{refPrefs[key]=Number(e.target.value);$(id+'Value').textContent=refPrefs[key]+' %';saveReferencePrefs();if(key==='opacity')updateReferenceOverlay();else renderReferenceContours();};
+  $(id).oninput=e=>{refPrefs[key]=Number(e.target.value);$(id+'Value').textContent=refPrefs[key]+' %';if(key==='opacity'){updateReferenceOverlay();syncReferencePreview();}else scheduleReferenceRender();};
+  $(id).onchange=e=>{refPrefs[key]=Number(e.target.value);$(id+'Value').textContent=refPrefs[key]+' %';saveReferencePrefs();cancelReferenceRender();if(key==='opacity'){updateReferenceOverlay();syncReferencePreview();}else renderReferenceContours();};
 }
 $('referenceColor').value=refPrefs.color;
-$('referenceColor').onchange=e=>{refPrefs.color=e.target.value;saveReferencePrefs();renderReferenceContours();};
+$('referenceColor').onchange=e=>{refPrefs.color=e.target.value;saveReferencePrefs();cancelReferenceRender();renderReferenceContours();};
 $('referenceAlign').onclick=()=>{referenceAligning=!referenceAligning;referencePointers.clear();updateReferenceOverlay();};
 $('referenceReset').onclick=()=>resetReferencePose(true);
 const refView=$('cameraView');
@@ -672,6 +750,6 @@ refView.addEventListener('pointermove',e=>{if(!referencePointers.has(e.pointerId
 for(const event of ['pointerup','pointercancel','lostpointercapture'])refView.addEventListener(event,e=>referencePointers.delete(e.pointerId));
 window.addEventListener('resize',()=>{referencePointers.clear();updateReferenceOverlay();});video.addEventListener('resize',updateReferenceOverlay);
 if(typeof ResizeObserver!=='undefined')new ResizeObserver(updateReferenceOverlay).observe(refView);
-refresh();renderGallery();
+syncReferencePreview();refresh();renderGallery();
 
 </script></body></html>

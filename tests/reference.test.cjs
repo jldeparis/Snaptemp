@@ -18,7 +18,7 @@ const cyan=R.render(edges,w,h,35,'#00e5ff');const idx=cyan.data.findIndex((v,i)=
 assert.deepEqual(R.fitRect(400,800,400,300),{x:0,y:250,width:400,height:300});
 assert.deepEqual(R.fitRect(800,400,300,400),{x:250,y:0,width:300,height:400});
 const block=html.slice(html.indexOf('// Reference images stay in memory'),html.lastIndexOf('refresh();renderGallery();'));
-const nodes=new Map(),storage=new Map();let revoked=0,drew=null,lastWorker;
+const nodes=new Map(),storage=new Map();let revoked=0,drew=null,lastWorker,timerId=0;const timers=new Map(),painted=new Map();
 class Worker{constructor(url){assert.match(url,/reference-ai\.js/);lastWorker=this;}postMessage(data){assert.equal(data.rgba.byteLength,320*320*4);}terminate(){this.terminated=true;}}
 const mask=new Uint8Array(320*320);
 for(let y=70;y<230;y++)for(let x=45;x<185;x++)if(!(x>80&&x<110&&y>110&&y<150))mask[y*320+x]=255;
@@ -34,16 +34,31 @@ assert.deepEqual(R.gesture(p0,f,[{x:100,y:100}],[{x:140,y:130}]),{x:.1,y:.1,scal
 const zoom=R.gesture(p0,f,[{x:150,y:150},{x:250,y:150}],[{x:200,y:50},{x:200,y:250}]);
 assert.equal(zoom.scale,2);assert.equal(zoom.angle,90);assert.equal(zoom.x,0);assert.equal(zoom.y,0);
 
-const $=id=>{if(!nodes.has(id))nodes.set(id,{style:{},classList:{toggle(){}},setAttribute(){},addEventListener(){},getContext(){return {createImageData:(w,h)=>({data:new Uint8ClampedArray(w*h*4)}),putImageData(p){drew=p;}}}});return nodes.get(id);};
+const $=id=>{if(!nodes.has(id))nodes.set(id,{style:{},classList:{toggle(){}},setAttribute(){},addEventListener(){},showModal(){this.open=true;},close(){this.open=false;},click(){this.clicked=true;},getContext(){return {drawImage(){},createImageData:(w,h)=>({data:new Uint8ClampedArray(w*h*4)}),putImageData(p){drew=p;painted.set(id,p.data.slice());}}}});return nodes.get(id);};
 Object.assign($('cameraView'),{clientWidth:400,clientHeight:800});
-const ctx=vm.createContext({$,SnapReference:R,SnapSubject:S,Worker,ArrayBuffer,Uint8Array,busy:false,setTimeout:()=>123,clearTimeout(){},video:{videoWidth:400,videoHeight:300,addEventListener(){}},demoCanvas:{width:640,height:480},demo:false,hasSource:()=>true,localStorage:{getItem:k=>storage.get(k),setItem:(k,v)=>storage.set(k,v)},window:{addEventListener(){}},URL:{createObjectURL:()=>'blob:ref',revokeObjectURL:()=>revoked++},Image:class{naturalWidth=w;naturalHeight=h;async decode(){}},document:{createElement:()=>({getContext:()=>({drawImage(){},getImageData:(x,y,w,h)=>({data:w===320?new Uint8ClampedArray(320*320*4):rgba})})})}});
+const ctx=vm.createContext({$,SnapReference:R,SnapSubject:S,Worker,ArrayBuffer,Uint8Array,busy:false,setTimeout:(fn,delay)=>{timers.set(++timerId,{fn,delay});return timerId;},clearTimeout:id=>timers.delete(id),video:{videoWidth:400,videoHeight:300,addEventListener(){}},demoCanvas:{width:640,height:480},demo:false,hasSource:()=>true,localStorage:{getItem:k=>storage.get(k),setItem:(k,v)=>storage.set(k,v)},window:{addEventListener(){}},URL:{createObjectURL:()=>'blob:ref',revokeObjectURL:()=>revoked++},Image:class{naturalWidth=w;naturalHeight=h;async decode(){}},document:{createElement:()=>({getContext:()=>({drawImage(){},getImageData:(x,y,w,h)=>({data:w===320?new Uint8ClampedArray(320*320*4):rgba})})})}});
 vm.runInContext(block,ctx);
 (async()=>{
   assert.equal($('referenceOpacity').value,50);
+  vm.runInContext('syncReferencePreview()',ctx);
+  assert.equal($('referenceEmpty').hidden,false);assert.equal($('referenceFooter').hidden,true);
+  $('openReference').onclick();assert.equal($('referenceEditor').open,true);
+  $('loadReference').onclick();assert.equal($('referenceFile').clicked,true);
+  $('referenceBack').onclick();assert.equal($('referenceEditor').open,false);
+  $('settings').open=true;$('openReferenceSettings').onclick();assert.equal($('settings').open,false);assert.equal($('referenceEditor').open,true);
+
   await vm.runInContext('loadReferenceFile({})',ctx);
   assert.equal(revoked,1);assert.equal($('referenceOptions').hidden,false);assert.equal($('referenceCanvas').hidden,false);assert.ok(drew.data.some((v,i)=>i%4===3&&v===255));
   assert.deepEqual($('referenceCanvas').style,{left:'0px',top:'250px',width:'400px',height:'300px',opacity:'0.5',transform:'rotate(0deg)'});
   assert.equal($('referenceMode').value,'ai');assert.ok(lastWorker);
+  assert.equal($('referenceEmpty').hidden,true);assert.equal($('referenceFooter').hidden,false);
+  assert.equal($('referenceOriginal').hidden,false);assert.equal($('referencePreview').hidden,false);assert.deepEqual(painted.get('referencePreview'),painted.get('referenceCanvas'));
+  $('referenceViewOriginal').onclick();assert.equal($('referencePreview').hidden,true);assert.equal($('referenceOriginal').style.opacity,'1');
+  $('referenceViewLayer').onclick();assert.equal($('referenceOriginal').hidden,true);assert.equal($('referencePreview').hidden,false);
+  $('referenceViewOverlay').onclick();assert.equal($('referenceOriginal').hidden,false);assert.equal($('referenceOriginal').style.opacity,'0.65');
+  $('referenceThreshold').oninput({target:{value:'45'}});$('referenceThreshold').oninput({target:{value:'50'}});
+  const scheduled=[...timers.entries()].filter(([,t])=>t.delay===80);assert.equal(scheduled.length,1);timers.delete(scheduled[0][0]);scheduled[0][1].fn();assert.deepEqual(painted.get('referencePreview'),painted.get('referenceCanvas'));
+
   lastWorker.onmessage({data:{mask:mask.buffer}});assert.equal(lastWorker.terminated,true);
   assert.equal($('referenceStatus').textContent,'Silhouette IA prête');
   $('referenceReset').onclick();assert.ok(parseFloat($('referenceCanvas').style.left)>0);
@@ -54,12 +69,12 @@ vm.runInContext(block,ctx);
   $('referenceMode').onchange({target:{value:'ai'}});const stale=lastWorker; $('referenceMode').onchange({target:{value:'local'}});assert.equal(stale.terminated,true);stale.onmessage({data:{mask:mask.buffer}});assert.equal($('referenceMode').value,'local');
   $('referenceAlign').onclick();assert.equal($('referenceAlign').textContent,'Terminer');vm.runInContext('busy=true;updateReferenceOverlay()',ctx);assert.equal($('referenceTools').hidden,true);vm.runInContext('busy=false;updateReferenceOverlay()',ctx);
 
-  $('referenceOpacity').oninput({target:{value:'75'}});assert.equal($('referenceCanvas').style.opacity,'0.75');
+  $('referenceOpacity').oninput({target:{value:'75'}});assert.equal($('referenceCanvas').style.opacity,'0.75');assert.equal($('referencePreview').style.opacity,'0.75');
   $('referenceOpacity').onchange({target:{value:'75'}});assert.equal(JSON.parse(storage.get('snaptempo-reference-prefs')).opacity,75);
-  $('referenceToggle').onclick();assert.equal($('referenceCanvas').hidden,true);$('referenceToggle').onclick();assert.equal($('referenceCanvas').hidden,false);
+  $('referenceToggle').onclick();assert.equal($('referenceCanvas').hidden,true);assert.equal($('referenceTools').hidden,false);assert.equal($('referenceAlign').hidden,true);$('useReference').onclick();assert.equal($('referenceEditor').open,false);assert.equal($('referenceCanvas').hidden,false);
   Object.assign($('cameraView'),{clientWidth:800,clientHeight:400});vm.runInContext('updateReferenceOverlay()',ctx);assert.equal($('referenceCanvas').style.top,'0px');
   vm.runInContext('hasSource=()=>false;updateReferenceOverlay()',ctx);assert.equal($('referenceCanvas').hidden,true);
-  $('removeReference').onclick();assert.equal($('referenceOptions').hidden,true);assert.equal($('referenceCanvas').width,1);
+  $('removeReference').onclick();assert.equal($('referenceOptions').hidden,true);assert.equal($('referenceCanvas').width,1);assert.equal($('referencePreview').width,1);assert.equal($('referenceEmpty').hidden,false);assert.equal($('referenceFooter').hidden,true);
   const draw=html.match(/function draw\(canvas\)\{[^\n]+/)[0];assert.match(draw,/ctx\.drawImage\(demo\?demoCanvas:video,0,0,canvas.width,canvas.height\)/);assert.ok(!/reference/i.test(draw));
-  console.log('PASS: strong contours, transparent background, threshold, color, aspect fit, local import, opacity persistence, visibility, removal and capture isolation');
+  console.log('PASS: strong contours, AI lifecycle, independent editor, synchronized preview modes and opacity, live threshold, camera return, removal and capture isolation');
 })().catch(e=>{console.error(e);process.exitCode=1;});

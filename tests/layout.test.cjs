@@ -14,4 +14,10 @@ assert.match(html,/grid-template-areas:"view controls";grid-template-columns:min
 assert.match(html,/<main class="app" id="captureApp">/);
 assert.match(html,/\.app\.capturing header,\.app\.capturing \.top-overlay,\.app\.capturing \.mode,\.app\.capturing \.controls\{visibility:hidden;pointer-events:none\}/);
 assert.match(html,/\.app\.capturing \.bottom-overlay\{bottom:6px\}/);
+const ref=html.match(/<dialog id="referenceEditor"[\s\S]*?<\/dialog>/)[0];
+assert.ok(view.includes('id="openReference"')&&!view.match(/id="openReference"[^>]*hidden/));
+for(const id of ['referenceOriginal','referencePreview','referenceMode','referenceOpacity','referenceThreshold','referenceSimplify','referenceColor','useReference','referenceBack','referenceFile'])assert.ok(ref.includes('id="'+id+'"'));
+assert.match(html,/grid-template-areas:"head" "inspect" "options" "footer"/);
+assert.match(html,/grid-template-areas:"head head" "inspect options" "inspect footer"/);
+assert.ok(!html.match(/<dialog id="settings">[\s\S]*?<input[^>]*id="referenceFile"[^>]*>[\s\S]*?<\/dialog>/)?.[0]?.split('</dialog>')[0]?.includes('referenceFile'));
 console.log('PASS: capture mode overlay, accessible capture controls, landscape rail structure');
