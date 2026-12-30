@@ -150,3 +150,7 @@ La page de référence propose désormais **Utiliser avec aide au cadrage** pour
 ## Correction 0.20.2 — Flèches de cadrage
 
 Le viseur affiche une grande flèche (huit directions possibles) indiquant où orienter le téléphone, et non dans quel sens déplacer le sujet. Les directions diagonales combinent les écarts horizontal et vertical. Deux flèches divergentes ou convergentes et un libellé invitent respectivement à rapprocher ou éloigner le téléphone. Un repère circulaire vert indique une correspondance proche. Une scène ambiguë ou une référence insuffisante ne génère pas de fausse direction. Le seuil de déclenchement automatique reste inchangé.
+
+## Correction 0.20.3 — Petit repère de position
+
+Un cercle fixe de 30 pixels au centre de l'image et un point mobile de 12 pixels indiquent le décalage mesuré sur la photo de référence. Orientez le téléphone vers le point mobile jusqu'à ce qu'il rejoigne le cercle. Le point et le cercle deviennent verts lorsque les critères géométriques et le score du déclenchement automatique sont atteints (indépendamment du délai de stabilité). Les flèches restent présentes en petit format pour préciser le sens ou la distance. Le repère respecte le cadre réellement affiché, disparaît si la correspondance est ambiguë et ne figure jamais dans les captures. Il ne mesure pas l'inclinaison physique du téléphone.

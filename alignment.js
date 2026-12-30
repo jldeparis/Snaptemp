@@ -98,6 +98,13 @@
     if(score>=75)return {kind:'close',glyph:'◎',label:'Cadrage proche'};
     return {kind:'unknown',glyph:'',label:'Contours différents de la référence'};
   }
+  // Coordinates use the actual displayed camera frame and the measured image offset.
+  function marker(result){
+    if(!result?.reliable||![result.dx,result.dy,result.width,result.height,result.scale,result.score,result.margin].every(Number.isFinite)||result.width<=0||result.height<=0)return null;
+    const clamp=v=>Math.max(4,Math.min(96,v));
+    const dx=result.dx/result.width,dy=result.dy/result.height;
+    return {x:clamp(50+100*dx),y:clamp(50+100*dy),ready:Math.abs(dx)<=.03&&Math.abs(dy)<=.03&&Math.abs(result.scale-1)<=.08&&result.score>=82&&result.margin>=.065};
+  }
   // Conservative, one-shot gate based on fresh observations and scene stability.
   function sceneSignature(rgba,w,h){
     const signature=new Uint8Array(16*16);
@@ -132,5 +139,5 @@
       return {state:'holding',progress};
     }
   }
-  const api={sample,alphaMap,edgeMap,distanceField,match,hint,guide,sceneSignature,stableScene,AutoGate};root.SnapAlignment=api;if(typeof module!=='undefined')module.exports=api;
+  const api={sample,alphaMap,edgeMap,distanceField,match,hint,guide,marker,sceneSignature,stableScene,AutoGate};root.SnapAlignment=api;if(typeof module!=='undefined')module.exports=api;
 })(globalThis);
