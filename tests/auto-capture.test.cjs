@@ -24,7 +24,7 @@ let clock=0,captures=0,timers=0,dialog=false;
 const track={readyState:'live',muted:false,enabled:true};const source={getVideoTracks:()=>[track]};
 const els=new Map();const $=id=>{if(!els.has(id))els.set(id,{classList:{toggle(){}},setAttribute(){}});return els.get(id);};
 const c={$,SnapAlignment:a,reference:{renderRevision:1},referenceVisible:true,referenceMode:'local',referencePose:{x:0,y:0,scale:1,angle:0},referenceJob:null,referenceAligning:false,
-alignmentEnabled:false,alignmentTimer:null,alignmentTarget:null,autoCapture:null,autoNotice:'',demo:false,stream:source,prefs:{mode:'photo',mirror:true},cameraEpoch:1,zoomRevision:0,busy:false,starting:false,
+alignmentEnabled:false,alignmentTimer:null,alignmentTarget:null,perspectiveTarget:null,autoCapture:null,autoNotice:'',demo:false,stream:source,prefs:{mode:'photo',mirror:true},cameraEpoch:1,zoomRevision:0,busy:false,starting:false,
 video:{readyState:2,videoWidth:144,videoHeight:100,currentTime:1},hasSource:()=>true,document:{visibilityState:'visible',querySelector:()=>dialog?{}:null},
 performance:{now:()=>clock},setTimeout:()=>++timers,clearTimeout(){},take:immediate=>{assert.equal(immediate,true);assert.equal(c.autoCapture,null);captures++;}};
 vm.createContext(c);vm.runInContext(html.slice(html.indexOf('function stopAlignmentTimer()'),html.indexOf('function syncReferencePreview()')),c);
@@ -46,4 +46,11 @@ c.stream=source;track.muted=false;c.prefs.mode='gif';c.toggleAutoCapture();asser
 c.prefs.mode='selfie';arm();c.toggleAutoCapture();assert.equal(c.autoCapture,null);
 arm();const deadline=c.autoCapture.gate.deadline;assert.equal(tick(deadline),false);assert.equal(c.autoCapture,null);assert.equal(captures,1);
 assert.ok(c.autoNotice.includes('délai'));
+c.prefs.poseGuide=true;arm();
+let start=clock;
+for(const t of [0,500,1000,1500,2000]){clock=start+t;c.video.currentTime=clock/1000+1;c.checkAutoCapture();assert.equal(c.updateAutoCapture(match,rgba,144,100,false),false);}
+assert.equal(captures,1);
+start=clock+500;
+for(const t of [0,500,1000,1500]){clock=start+t;c.video.currentTime=clock/1000+1;c.checkAutoCapture();assert.equal(c.updateAutoCapture(match,rgba,144,100,true),t===1500);}
+assert.equal(captures,2);
 console.log('PASS: fresh stable frames, motion rejection, timeout, immediate one-shot capture, context invalidation and manual cancellation');

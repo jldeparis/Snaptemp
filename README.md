@@ -154,3 +154,11 @@ Le viseur affiche une grande flèche (huit directions possibles) indiquant où o
 ## Correction 0.20.3 — Petit repère de position
 
 Un cercle fixe de 30 pixels au centre de l'image et un point mobile de 12 pixels indiquent le décalage mesuré sur la photo de référence. Orientez le téléphone vers le point mobile jusqu'à ce qu'il rejoigne le cercle. Le point et le cercle deviennent verts lorsque les critères géométriques et le score du déclenchement automatique sont atteints (indépendamment du délai de stabilité). Les flèches restent présentes en petit format pour préciser le sens ou la distance. Le repère respecte le cadre réellement affiché, disparaît si la correspondance est ambiguë et ne figure jamais dans les captures. Il ne mesure pas l'inclinaison physique du téléphone.
+
+## Nouveauté 0.21.0 — Disque de guidage en perspective
+
+L'aide au cadrage estime une homographie entre la photo originale projetée dans le viseur et la caméra, avec détection locale de points d'intérêt, descripteurs de patches normalisés multi-orientations et multi-échelles, correspondances mutuelles et estimation robuste RANSAC. Une répartition suffisante des points et un faible résidu sont exigés. Le disque est la projection d'un cercle virtuel par cette homographie ; sa position, sa taille, sa déformation projective et son repère périphérique évoluent avec l'écart de cadrage. Le repère fixe reste circulaire.
+
+Le guidage est un **recalage projectif relatif**, pertinent en particulier si les points correspondent à une surface approximativement plane. Il n'est pas une mesure métrique des six degrés de liberté pour une scène 3D quelconque : sans calibration ni modèle 3D, les composantes physiques de translation et de rotation ne sont pas séparables de manière unique. Sur une scène pauvre en texture ou lorsque le recalage n'est pas confirmé, le repère indique explicitement le repli 2D et n'invente aucune rotation.
+
+Le déclenchement automatique en guidage perspective (activé par défaut) exige, en plus des conditions historiques de correspondance et de stabilité, une transformation projective proche de l'identité. Le réglage **Guidage par disque en perspective** permet de revenir au mode 2D, où seul le critère historique s'applique. Aucun transfert, aucun serveur ni nouvelle dépendance externe ; le moteur est inclus dans le cache hors connexion.

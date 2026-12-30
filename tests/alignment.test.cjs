@@ -51,14 +51,18 @@ assert.deepEqual([...a.alphaMap(Uint8Array.from([0,0,0,0,255,255,255,128]),2,1)]
 assert.equal(a.distanceField(map([0,0,1]),w,h)[p[0].y*w+p[0].x],0);
 // Verify that the optional guide releases its scheduled work when hidden.
 const html=fs.readFileSync(require('node:path').join(__dirname,'../index.html'),'utf8');
-const els=new Map();const $=id=>{if(!els.has(id))els.set(id,{classList:{toggle(){}},setAttribute(){},dataset:{},style:{}});return els.get(id);};
+const els=new Map();const $=id=>{if(!els.has(id))els.set(id,{classList:{toggle(){}},setAttribute(k,v){this[k]=v;},dataset:{},style:{}});return els.get(id);};
 let scheduled=0,cleared=0,dialog=false;
-const c={$,SnapAlignment:a,reference:{},referenceVisible:true,alignmentEnabled:true,alignmentTimer:null,alignmentTarget:{},autoCapture:null,autoNotice:'',demo:false,stream:null,video:{videoWidth:144,videoHeight:100},busy:false,referenceAligning:false,hasSource:()=>true,document:{visibilityState:'visible',querySelector:()=>dialog?{}:null},setTimeout:()=>++scheduled,clearTimeout:()=>cleared++};
+const c={$,SnapAlignment:a,prefs:{poseGuide:false},perspectiveTarget:null,reference:{},referenceVisible:true,alignmentEnabled:true,alignmentTimer:null,alignmentTarget:{},autoCapture:null,autoNotice:'',demo:false,stream:null,video:{videoWidth:144,videoHeight:100},busy:false,referenceAligning:false,hasSource:()=>true,document:{visibilityState:'visible',querySelector:()=>dialog?{}:null},setTimeout:()=>++scheduled,clearTimeout:()=>cleared++};
 vm.createContext(c);vm.runInContext(html.slice(html.indexOf('function stopAlignmentTimer()'),html.indexOf('function syncReferencePreview()')),c);
 c.renderAlignmentDirection(a.guide(right));assert.equal($('alignmentArrow').hidden,false);assert.equal($('alignmentArrow').textContent,'↗');assert.equal($('alignmentFeedback').dataset.state,'direction');
 c.renderAlignmentDirection(a.guide({reliable:false,reason:'scene',detail:'dense'}));assert.equal($('alignmentArrow').hidden,true);assert.equal($('alignmentArrow').textContent,'');
 c.renderAlignmentMarker(right,{x:10,y:30,width:300,height:200});assert.equal($('alignmentMarker').hidden,false);assert.equal($('alignmentMarker').style.top,'30px');assert.equal($('alignmentMovingDot').style.left,offset.x+'%');
 c.renderAlignmentMarker(perfect,{x:20,y:10,width:100,height:200});assert.equal($('alignmentMarker').dataset.ready,'true');assert.equal($('alignmentMovingDot').style.left,'50%');assert.equal($('alignmentMovingDot').style.top,'50%');
+const geometry={marker:{x:58,y:44},outline:[{x:1,y:0},{x:0,y:1},{x:-.5,y:0},{x:0,y:-1}],north:{x:0,y:-1},ready:false};
+c.prefs.poseGuide=true;c.renderAlignmentMarker(perfect,{x:10,y:30,width:300,height:200},geometry);assert.equal($('alignmentMovingDot').style.left,'58%');assert.equal($('alignmentMarker').dataset.ready,'false');assert.match($('alignmentDiskPath').d,/L-7.50 0.00/);assert.notEqual($('alignmentDiskNorth').d,'');
+c.renderAlignmentMarker(perfect,{x:0,y:0,width:300,height:400});assert.equal($('alignmentMarker').dataset.ready,'false');assert.equal($('alignmentDiskNorth').d,'');
+c.prefs.poseGuide=false;
 c.renderAlignmentMarker({reliable:false},{x:0,y:0,width:300,height:400});assert.equal($('alignmentMarker').hidden,true);
 c.renderAlignmentMarker(right,{x:0,y:0,width:300,height:400});c.refreshAlignmentGuide();assert.equal(c.alignmentTimer,1);
 c.busy=true;c.alignmentTick();assert.equal($('alignmentFeedback').hidden,true);assert.equal($('alignmentMarker').hidden,true);assert.equal(c.alignmentTimer,2);
