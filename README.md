@@ -1,4 +1,4 @@
-# SnapTempo 0.12.0
+# SnapTempo 0.12.1
 
 Application de capture mobile en HTML et JavaScript : photos, selfies, GIF animés, retardateur, galerie d'effets après capture et retouche non destructive. Interface adaptative portrait/paysage. Traitements effectués sur l'appareil, sans transmission des captures au serveur.
 
@@ -72,3 +72,7 @@ Après import, **Aligner** active le déplacement à un doigt, le zoom et la rot
 Le bouton **Réf.** de la caméra ouvre directement un écran dédié, y compris avant activation de la caméra. On peut aussi y accéder depuis les réglages. L'aperçu contient trois vues : Original, Calque (sur damier) et Superposé (sur l'original légèrement assombri). Les réglages du traitement, du seuil, de la simplification, de l'opacité et de la couleur mettent à jour l'aperçu ; les calculs des contours pendant un glissement de curseur sont temporisés de 80 ms. L'image de référence n'est pas recadrée dans l'aperçu.
 
 En portrait, l'aperçu est au-dessus des réglages ; en paysage, il est à gauche. **Utiliser** revient à la caméra avec le calque visible. **Retour** revient sans changer sa visibilité actuelle ; les réglages sont appliqués au fil de l'eau. Sur la caméra, **Masquer/Afficher**, **Aligner** et **Recentrer** sont accessibles lorsque la référence est chargée. Les traitements et la confidentialité de la version 0.11.0 restent inchangés.
+
+## Correction 0.12.1
+
+Retrait du lien Karateoke dans les réglages de SnapTempo. La page indépendante reste accessible par son adresse directe.

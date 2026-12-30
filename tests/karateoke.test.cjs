@@ -2,7 +2,7 @@
 const assert=require('node:assert/strict'),fs=require('node:fs'),path=require('node:path'),vm=require('node:vm');
 const root=path.join(__dirname,'..'),html=fs.readFileSync(path.join(root,'karateoke','index.html'),'utf8'),asset=fs.readFileSync(path.join(root,'karateoke','hero.webp'));
 assert.ok(html.includes('Du tatami'));assert.ok(html.includes('href="../"'));assert.ok(html.includes('src="hero.webp"'));assert.ok(asset.length>10000);assert.equal(asset.subarray(8,12).toString(),'WEBP');
-assert.ok(fs.readFileSync(path.join(root,'index.html'),'utf8').includes('href="karateoke/"'));
+assert.ok(!fs.readFileSync(path.join(root,'index.html'),'utf8').includes('href="karateoke/"'));
 assert.ok(!html.includes('https://'));assert.ok(html.includes('aucune réservation ni donnée envoyée'));
 const elements=new Map(),$=id=>{if(!elements.has(id))elements.set(id,{value:'',classList:{add(){}},addEventListener(type,fn){this[type]=fn;}});return elements.get(id);};
 let copied='';
