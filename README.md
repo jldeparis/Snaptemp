@@ -100,3 +100,11 @@ Le manifeste est relatif au répertoire de publication ; le service worker préc
 **Test sur Android :** une fois le cache confirmé, activer le mode avion, couper le Wi-Fi, fermer puis relancer SnapTempo à partir de son icône. Activer la caméra, prendre une photo et un GIF, appliquer des effets, charger une référence en silhouette locale et enregistrer les médias. L'autorisation caméra reste nécessaire. Si Android efface les données du site, le cache doit être reconstruit avec Internet.
 
 **Limites :** la silhouette IA reste dépendante des téléchargements externes du moteur et du modèle (version suivante prévue). Hors connexion, la silhouette locale est proposée immédiatement. Les captures non enregistrées restent en mémoire uniquement ; elles ne sont pas persistées par l'installation PWA. Les objectifs disponibles restent ceux exposés par Chrome.
+
+## Nouveauté 0.16.0 — Ergonomie caméra
+
+Le viseur conserve ses dimensions en portrait et en paysage. L'en-tête est réduit aux commandes utiles : retardateur, référence, choix de l'objectif et réglages. Le retardateur passe successivement de 0 à 3, 5 puis 10 secondes à chaque appui ; il reste également configurable dans les réglages. Le bouton Basculer près du déclencheur permet de changer de caméra avant/arrière sans ouvrir le panneau de sélection. Le son est déplacé dans les réglages.
+
+Les niveaux de zoom réellement exposés par le flux sont accessibles directement dans le viseur ; un pincement à deux doigts ajuste le zoom matériel lorsque la caméra le permet, sans modifier la taille du cadre. Lors de l'alignement d'une référence, le pincement reste réservé à celle-ci. Une grille des tiers facultative se superpose uniquement à la zone vidéo et ne figure pas dans les captures. Les commandes et la grille sont masquées pendant la capture.
+
+Le réglage « Reprendre au démarrage (si autorisée) », désactivé par défaut, ne tente un démarrage automatique qu'après activation volontaire de l'option et confirmation d'une autorisation caméra déjà accordée. Le comportement manuel reste inchangé pour les autres utilisateurs. Le service worker est versionné pour cette mise à jour ; les ressources IA distantes sont inchangées.

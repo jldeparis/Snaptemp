@@ -30,20 +30,20 @@ vm.runInContext(html.slice(html.indexOf('// Device IDs are stored locally'),html
 (async()=>{
  await vm.runInContext('openCameraPicker()',context);assert.equal($('cameraPicker').open,true);assert.match($('cameraPickerStatus').textContent,/Avant ou Arrière/);$('cameraPicker').close();
  assert.equal(await vm.runInContext('startPreferredCamera()',context),true);assert.equal(calls[0].video.facingMode.ideal,'environment');
- assert.equal($('cameraDevice').children.length,3);assert.equal($('cameraDevice').value,'main');assert.equal($('cameraZoomRow').hidden,false);
+ assert.equal($('cameraDevice').children.length,3);assert.equal($('cameraDevice').value,'main');assert.equal($('cameraZoomRow').hidden,false);assert.equal($('liveZoom').hidden,false);assert.deepEqual($('liveZoomStops').children.map(b=>b.textContent),$('cameraZoomStops').children.map(b=>b.textContent));
  assert.equal($('extendedZoom').hidden,false);assert.ok(!$('cameraZoomStops').children.some(b=>b.textContent==='0.5×'));
  assert.equal(await vm.runInContext('enableExtendedZoom()',context),true);assert.equal(calls.at(-1).video.zoom,true);assert.equal(calls.at(-1).video.deviceId.exact,'main');
- assert.ok($('cameraZoomStops').children.some(b=>b.textContent==='0.5×'));await $('cameraZoomStops').children.find(b=>b.textContent==='0.5×').onclick();assert.equal($('cameraZoomValue').textContent,'0.5×');
+ assert.ok($('cameraZoomStops').children.some(b=>b.textContent==='0.5×'));await $('liveZoomStops').children.find(b=>b.textContent==='0.5×').onclick();assert.equal($('cameraZoomValue').textContent,'0.5×');
  await vm.runInContext('copyCameraDiagnostic()',context);assert.match(copied,/Entrées vidéo déclarées : 5/);assert.match(copied,/Caméras sélectionnables : 3/);assert.match(copied,/0.5× à 5×/);assert.doesNotMatch(copied,/deviceId|\bmain\b/);
  denyZoom=true;assert.equal(await vm.runInContext('enableExtendedZoom()',context),false);assert.equal(calls.at(-1).video.zoom,undefined);assert.equal($('cameraDevice').value,'main');assert.match($('cameraPickerStatus').textContent,/rétablie/);denyZoom=false;
  assert.equal(await vm.runInContext("chooseCamera('environment','wide')",context),true);assert.equal(tracks[0].stopped,true);assert.equal(calls.at(-1).video.deviceId.exact,'wide');
  assert.equal(JSON.parse(store.get('snaptempo-camera-prefs')).environment,'wide');
  await vm.runInContext('applyCameraZoom(3.2)',context);assert.equal($('cameraZoomValue').textContent,'3.2×');
- await vm.runInContext("chooseCamera('user','front')",context);assert.equal($('cameraZoomRow').hidden,true);assert.equal(context.prefs.mode,'selfie');
+ await vm.runInContext("chooseCamera('user','front')",context);assert.equal($('cameraZoomRow').hidden,true);assert.equal($('liveZoom').hidden,true);assert.equal(context.prefs.mode,'selfie');
  await vm.runInContext("chooseCamera('environment',preferredCamera('environment'),true)",context);assert.equal(calls.at(-1).video.deviceId.exact,'wide');
  deniedIds.add('front');assert.equal(await vm.runInContext("chooseCamera('user','front')",context),false);assert.equal($('cameraDevice').value,'wide');assert.match($('cameraPickerStatus').textContent,/rétablie/);
  deniedIds.add('wide');assert.equal(await vm.runInContext("openCamera('environment','wide',true)",context),true);assert.equal(calls.at(-1).video.facingMode.ideal,'environment');assert.equal($('cameraDevice').value,'main');
  await vm.runInContext('openCameraPicker()',context);assert.equal($('cameraPicker').open,true);
- vm.runInContext('busy=true;refreshCameraControls()',context);assert.equal($('cameraDevice').disabled,true);assert.equal($('cameraZoom').disabled,true);
+ vm.runInContext('busy=true;refreshCameraControls()',context);assert.equal($('cameraDevice').disabled,true);assert.equal($('cameraZoom').disabled,true);assert.equal($('liveZoom').hidden,true);
  console.log('PASS: camera listing, exact device selection, local memory, native zoom, PTZ permission and denial recovery, diagnostics, fallback, restoration, capture lock');
 })().catch(e=>{console.error(e);process.exitCode=1;});

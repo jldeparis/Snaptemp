@@ -21,6 +21,9 @@ function create(stored){
 (async()=>{
   assert.equal(create({}).$('captureDelay').value,3);
   assert.equal(create({delay:7}).$('captureDelay').value,3);
+  const quick=create({delay:0});
+  for(const delay of [3,5,10,0]){vm.runInContext('cycleDelay()',quick.ctx);assert.equal(quick.stored().delay,delay);assert.equal(quick.$('quickDelay').textContent,delay+' s');}
+  vm.runInContext('busy=true;cycleDelay()',quick.ctx);assert.equal(quick.stored().delay,0);
   for(const mode of ['photo','selfie','gif'])for(const delay of [0,3,5,10]){
     const a=create({mode,sound:false,delay:3,duration:2,fps:4});
     a.$('captureDelay').onchange({target:{value:String(delay)}});
