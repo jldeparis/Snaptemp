@@ -72,6 +72,19 @@
     for(let y=0;y<h;y++)for(let x=0;x<w;x++)if(inside(x,y)&&(!inside(x-thickness,y)||!inside(x+thickness,y)||!inside(x,y-thickness)||!inside(x,y+thickness)))result[y*w+x]=255;
     return render(result,w,h,0,color);
   }
+  // The reference and the live worker share the same segmentation and rendering.
+  function localMask(rgba,w,h,subject=root.SnapSubject){
+    const small=subject.resize(rgba,w,h,192);
+    return subject.segment(small.data,small.width,small.height,{seeds:subject.autoSeeds(small.data,small.width,small.height)});
+  }
+  function outline(source,mode,settings,mask=null){
+    const {rgba,width:w,height:h}=source,{threshold,simplify,color}=settings;
+    if(mode==='edges'){
+      source.edges??=detect(rgba,w,h);
+      return render(source.edges,w,h,threshold,color);
+    }
+    return mask?silhouette(mask.data,mask.width,mask.height,w,h,threshold,simplify,color):{data:new Uint8ClampedArray(w*h*4),count:0};
+  }
   function gesture(pose,frame,from,to){
     if(!from.length||from.length!==to.length||!frame.width||!frame.height)return {...pose};
     const center=pts=>({x:pts.reduce((a,p)=>a+p.x,0)/pts.length,y:pts.reduce((a,p)=>a+p.y,0)/pts.length}),a=center(from),b=center(to);
@@ -83,6 +96,6 @@
     const k=scale/pose.scale,c=Math.cos(angle),s=Math.sin(angle),cx=frame.x+frame.width/2,cy=frame.y+frame.height/2,dx=cx+pose.x*frame.width-a.x,dy=cy+pose.y*frame.height-a.y;
     return {x:Math.max(-2,Math.min(2,(b.x+k*(c*dx-s*dy)-cx)/frame.width)),y:Math.max(-2,Math.min(2,(b.y+k*(s*dx+c*dy)-cy)/frame.height)),scale,angle:((pose.angle+angle*180/Math.PI+540)%360)-180};
   }
-  const api={fitRect,detect,render,silhouette,gesture};
+  const api={fitRect,detect,render,silhouette,localMask,outline,gesture};
   root.SnapReference=api;if(typeof module!=='undefined')module.exports=api;
 })(globalThis);
