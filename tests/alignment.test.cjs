@@ -49,6 +49,7 @@ assert.equal(a.marker({...perfect,width:0}),null);
 assert.equal(a.guide(result([-24,0,1],[24,0,1])).glyph,'');
 assert.equal(a.guide({...perfect,score:50}).glyph,'');
 assert.equal(result([-24,0,1],[24,0,1]).reliable,false);
+assert.equal(a.match(p,map([-24,0,1],[24,0,1]),w,h,true,true).reliable,false);
 assert.equal(a.match(p,new Uint8Array(w*h),w,h).reason,'scene');
 assert.equal(a.match(p,new Uint8Array(w*h).fill(1),w,h).reason,'scene');
 assert.equal(a.match([],map([0,0,1]),w,h).reason,'reference');

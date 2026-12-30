@@ -29,12 +29,23 @@ const rgba=new Uint8ClampedArray(16*16*4);rgba[(5*16+7)*4+3]=255;
 assert.equal(A.reduceAlpha(rgba,16,16,4,4)[5],1);assert.equal(A.reduceAlpha(rgba,16,16,4,4).reduce((s,v)=>s+v,0),1);
 // The search consumes the exact worker observation, caches it and invalidates on key changes.
 const html=fs.readFileSync(require('node:path').join(__dirname,'../index.html'),'utf8');
-let calls=0;
-const obs={key:'same',map:ref,w,h,receivedAt:Date.now()};
-const c=vm.createContext({liveObservation:obs,liveKey:'same',liveSearchCache:null,liveContourKey:()=>c.liveKey,referenceMode:'ai',referencePose:{x:0,y:0,scale:1,angle:0},prefs:{poseGuide:true},getAlignmentTarget:()=>p,SnapAlignment:{match:(points,map,ww,hh,affine,shape)=>{assert.equal(map,ref);assert.equal(points,p);assert.equal(shape,true);calls++;return perfect;}}});
-vm.runInContext(html.slice(html.indexOf('function measureContourAlignment()'),html.indexOf('function renderAlignmentDirection(')),c);
-assert.equal(c.measureContourAlignment().observation,obs);c.measureContourAlignment();assert.equal(calls,1);
-c.referencePose.x=.1;c.measureContourAlignment();assert.equal(calls,2);
+const workers=[];
+class Worker{
+  constructor(url){assert.match(url,/alignment-worker\.js\?v=0\.27\.0/);workers.push(this);}
+  postMessage(data){assert.equal(data.map,ref);assert.equal(data.points,p);assert.equal(data.shape,true);this.request=data;this.calls=(this.calls||0)+1;}
+  terminate(){this.dead=true;}
+  respond(){this.onmessage({data:{id:this.request.id,kind:'shape',result:perfect,ms:25,mode:'global'}});}
+}
+const obs={key:'same',map:ref,w,h,started:Date.now(),receivedAt:Date.now()};
+const c=vm.createContext({Worker,liveObservation:obs,liveKey:'same',liveContourKey:()=>c.liveKey,alignmentActive:()=>true,referenceMode:'ai',referencePose:{x:0,y:0,scale:1,angle:0},prefs:{poseGuide:true},getAlignmentTarget:()=>p,autoCapture:null});
+vm.runInContext(html.slice(html.indexOf('function searchState()'),html.indexOf('function alignmentActive()'))+html.slice(html.indexOf('function measureContourAlignment()'),html.indexOf('function renderAlignmentDirection(')),c);
+assert.equal(c.measureContourAlignment().result.reason,'pending');c.measureContourAlignment();assert.equal(workers[0].calls,1);
+workers[0].respond();assert.equal(c.measureContourAlignment().observation,obs);assert.equal(workers[0].calls,1);
+c.referencePose.x=.1;assert.equal(c.measureContourAlignment().result.reason,'pending');assert.equal(workers[0].dead,true);assert.equal(workers[1].calls,1);
+workers[0].respond();assert.equal(c.measureContourAlignment().result.reason,'pending');
+workers[1].respond();assert.equal(c.measureContourAlignment().observation,obs);
 c.liveKey='changed';assert.equal(c.measureContourAlignment().result.reason,'pending');
 c.liveKey='same';obs.receivedAt=Date.now()-6000;assert.equal(c.measureContourAlignment().result.reason,'pending');
-console.log('PASS: shared thin alpha contours, shifted/occluded silhouettes, affine ellipse, stale/context rejection and cached registration');
+c.stopGeometricSearch();assert.equal(workers[1].dead,true);
+assert.ok(A.match(p,outline(3,2,true,false),w,h,true,true).displayScore>A.match(p,outline(3,2,true,false),w,h,true,true).score);
+console.log('PASS: shared thin alpha contours, shifted/occluded silhouettes, affine ellipse, stale/context rejection and asynchronous cached registration');

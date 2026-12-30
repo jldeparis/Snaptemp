@@ -1,4 +1,4 @@
-# SnapTempo 0.14.0
+# SnapTempo 0.27.0
 
 Application de capture mobile en HTML et JavaScript : photos, selfies, GIF animés, retardateur, galerie d'effets après capture et retouche non destructive. Interface adaptative portrait/paysage. Traitements effectués sur l'appareil, sans transmission des captures au serveur.
 
@@ -204,3 +204,11 @@ Le Search utilise le même raster alpha que le calque vidéo rose produit par le
 En silhouette, le moteur recherche la géométrie à une tolérance spatiale plus large pour absorber de petites différences de segmentation, puis contrôle la couverture dans les deux sens, avec une contribution équilibrée entre régions. Une forme partiellement occultée peut être reconnue sans que ses points manquants soient ignorés arbitrairement. Le score de cadrage à la position actuelle reste calculé à la tolérance stricte historique ; le déclenchement 2D exige également une couverture stricte d'au moins 82 %. Une observation vidéo de plus d'une seconde ne peut pas déclencher une photo ; elle est signalée comme différée lorsqu'elle sert au guidage. Le recalage projectif indépendant reste disponible, et une correspondance fraîche sur les contours peut rejeter une estimation de texture contradictoire. Le mode perspective exige toujours une homographie vérifiée pour le déclenchement, et le disque affine provisoire reste indicatif. Le traitement ne constitue pas une mesure métrique 6D.
 
 Les tests synthétiques couvrent les contours fins, les silhouettes décalées en présence d'occultations et de régions parasites, la déformation affine, la réutilisation et l'invalidation des observations et le blocage Auto sur une observation périmée. La stabilité réelle de la segmentation IA sur un téléviseur affichant un programme changeant et la cadence sur téléphone restent à qualifier.
+
+## Nouveauté 0.27.0 — Suivi géométrique asynchrone
+
+La recherche sur les contours et la vérification projective sont exécutées dans un Web Worker local. Une demande de chaque type au maximum peut être en cours ; les changements de contexte annulent le worker et ses réponses. Le viseur actualise son état jusqu'à 10 fois par seconde, sans refaire une recherche sur la même observation. La cadence effective dépend du temps de segmentation, du Search et de la disponibilité de la vidéo.
+
+Pour les silhouettes, la distance de Chamfer orientée utilise un résidu quadratique borné et une pondération régionale favorisant les segments cohérents et allongés. La couverture bidirectionnelle reste obligatoire. Le score affiché est une mesure de proximité robuste, distincte du score strict utilisé pour l'Auto. Après une reconnaissance globale, le suivi explore un voisinage de la transformation précédente, avec retour à la recherche globale au plus tard au bout de 1,2 s ou à la perte de support. Le mode Auto demande uniquement des recherches globales pour le recalage de contours et n'utilise jamais une observation ancienne ou prélevée avant son armement. La perspective vérifiée reste nécessaire lorsque le repère de pose est activé. Le repère affine reste provisoire ; ses paramètres ne sont pas une pose métrique 6D.
+
+Les flèches varient de taille selon l'écart de position. Le diagnostic caméra présente les dernières durées de calcul, l'âge des observations et les fréquences de résultats réellement mesurées. Aucun flux n'est transmis à un serveur. Le worker est inclus dans le cache PWA. La fluidité de l'IA et la cadence cible de 5 à 10 estimations/s restent à qualifier sur le téléphone réel.

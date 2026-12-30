@@ -24,7 +24,7 @@ const mime={'.html':'text/html; charset=utf-8','.js':'text/javascript; charset=u
     const context=await browser.newContext({viewport:{width:430,height:860},permissions:['camera'],acceptDownloads:true});
     const page=await context.newPage(),errors=[];
     page.on('pageerror',error=>errors.push(String(error)));
-    await page.goto(url+'?v=0.26.0');
+    await page.goto(url+'?v=0.27.0');
     await page.waitForFunction(()=>navigator.serviceWorker.controller!==null,{},{timeout:20000});
     await page.locator('#openSettings').click();
     await page.locator('#pwaSettings summary').click();
@@ -33,7 +33,7 @@ const mime={'.html':'text/html; charset=utf-8','.js':'text/javascript; charset=u
     assert.equal(manifest.display,'standalone');assert.equal(manifest.scope,'./');assert.equal(manifest.start_url,'./');
     for(const icon of manifest.icons){const b=await page.evaluate(async src=>(await (await fetch(src)).blob()).type,icon.src);assert.equal(b,'image/png');}
     const cache=await page.evaluate(async()=>{const name=(await caches.keys()).find(n=>n.startsWith('snaptempo-shell:'));return (await (await caches.open(name)).keys()).map(r=>r.url);});
-    assert.equal(cache.length,17);assert.ok(cache.every(x=>x.startsWith(url)&&!x.includes('karateoke')));
+    assert.equal(cache.length,18);assert.ok(cache.every(x=>x.startsWith(url)&&!x.includes('karateoke')));
     await page.locator('#captureDelay').selectOption('0');
     await page.locator('#gifDuration').selectOption('2');
     await page.locator('#gifSize').selectOption('240');
@@ -65,6 +65,16 @@ const mime={'.html':'text/html; charset=utf-8','.js':'text/javascript; charset=u
     await offline.locator('#openReference').click();
     await offline.locator('#referenceFile').setInputFiles(path.join(root,'icons/icon-192.png'));
     await offline.waitForFunction(()=>reference?.aiMask&&document.querySelector('#referenceMode').value==='ai',{},{timeout:120000});
+    // Switch to the deterministic local edge pipeline, then exercise the actual
+    // alignment worker with the simulated camera while the browser is offline.
+    await offline.locator('#referenceMode').selectOption('edges');
+    await offline.waitForFunction(()=>reference&&!referenceJob&&referenceMode==='edges');
+    await offline.evaluate(()=>document.querySelector('#referenceEditor').close());
+    await offline.evaluate(()=>{alignmentEnabled=true;refreshAlignmentGuide();refreshLiveContours();});
+    await offline.waitForFunction(()=>geometricWorker.metrics?.shape?.ms>=0,{},{timeout:30000});
+    assert.ok(await offline.evaluate(()=>searchState().worker&&geometricWorker.metrics.shape.age>=0));
+    await offline.evaluate(()=>{alignmentEnabled=false;refreshAlignmentGuide();refreshLiveContours();});
+    assert.equal(await offline.evaluate(()=>searchState().worker),null);
     assert.equal(await offline.evaluate(()=>navigator.onLine),false);
     assert.deepEqual(errors,[]);
     const later=await offline.evaluate(async()=>{const name=(await caches.keys()).find(n=>n.startsWith('snaptempo-shell:'));return (await (await caches.open(name)).keys()).map(r=>r.url);});

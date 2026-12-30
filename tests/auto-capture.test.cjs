@@ -64,4 +64,18 @@ for(const t of [0,500,1000,1500]){
 }
 assert.equal(captures,2);c.clearAutoCapture();
 g=gate();for(const t of [0,500,1000,1500])assert.equal(observe(g,t,{result:{...match,autoEvidence:false}}).state,'waiting');
+// Robust presentation score and asynchronous projection cannot bypass strict capture checks.
+g=gate();for(const t of [0,500,1000,1500])assert.equal(observe(g,t,{result:{...match,score:59,displayScore:90}}).state,'waiting');
+c.prefs.poseGuide=true;arm();
+for(const t of [0,500,1000,1500]){
+  clock+=500;c.video.currentTime+=.5;
+  assert.equal(c.updateAutoCapture(visual,null,144,100,true,{frame:c.video.currentTime,started:Date.now()-2000,scene}),false);
+}
+assert.equal(captures,2);c.clearAutoCapture();
+arm();const preArm=c.autoCapture.armedAt-1;
+for(const t of [0,500,1000,1500]){
+  clock+=500;c.video.currentTime+=.5;
+  assert.equal(c.updateAutoCapture(visual,null,144,100,true,{frame:c.video.currentTime,started:preArm,scene}),false);
+}
+assert.equal(captures,2);c.clearAutoCapture();
 console.log('PASS: fresh stable frames, motion rejection, timeout, immediate one-shot capture, context invalidation and manual cancellation');
