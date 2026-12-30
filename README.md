@@ -1,4 +1,4 @@
-# SnapTempo 0.12.1
+# SnapTempo 0.13.0
 
 Application de capture mobile en HTML et JavaScript : photos, selfies, GIF animés, retardateur, galerie d'effets après capture et retouche non destructive. Interface adaptative portrait/paysage. Traitements effectués sur l'appareil, sans transmission des captures au serveur.
 
@@ -76,3 +76,9 @@ En portrait, l'aperçu est au-dessus des réglages ; en paysage, il est à gauch
 ## Correction 0.12.1
 
 Retrait du lien Karateoke dans les réglages de SnapTempo. La page indépendante reste accessible par son adresse directe.
+
+## Nouveauté 0.13.0 — Choix de la caméra
+
+Le bouton **Cam** ouvre un panneau de sélection au-dessus de l'aperçu. Après autorisation, la liste des entrées vidéo révélées par Chrome est proposée ; les boutons Avant/Arrière restent disponibles. La sélection agit sur l'identifiant exact du périphérique et mémorise localement les dernières caméras avant et arrière. Un identifiant mémorisé devenu indisponible est remplacé par le choix automatique ; en cas d'échec d'une sélection manuelle, l'application tente de rétablir la caméra précédente.
+
+Le zoom natif est proposé uniquement si la caméra expose une plage de zoom exploitable et sa valeur courante. Il agit sur le flux capturé et non sur une simple mise à l'échelle de l'aperçu. La liste ne garantit pas l'accès à tous les objectifs physiques : Android et Chrome contrôlent les entrées exposées. Aucune donnée caméra ni aucun identifiant ne sont transmis par cette fonctionnalité.

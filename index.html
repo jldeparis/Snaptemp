@@ -177,6 +177,16 @@
  #referenceEditor.empty[open]{grid-template-columns:1fr;grid-template-rows:auto minmax(0,1fr);grid-template-areas:"head" "inspect"}
 }
 @media(orientation:portrait) and (max-height:590px){#referenceEditor[open]{grid-template-rows:auto minmax(100px,1fr) minmax(0,.95fr) auto;gap:5px}}
+/* Camera controls stay over the live preview, without changing its size. */
+#cameraPicker[open]{position:fixed;inset:auto 0 0;margin:0 auto;width:min(100%,520px);max-width:100%;max-height:75dvh;padding:14px max(14px,env(safe-area-inset-right)) max(14px,env(safe-area-inset-bottom)) max(14px,env(safe-area-inset-left));border-radius:18px 18px 0 0}
+#cameraPicker::backdrop{background:#0003;backdrop-filter:none}
+#cameraPicker .dialog-head{margin-bottom:8px}
+#cameraPicker .camera-shortcuts{display:grid;grid-template-columns:1fr 1fr;gap:8px;margin:10px 0}
+#cameraPicker .camera-shortcuts button.active{border-color:var(--accent);color:var(--accent)}
+#cameraPicker label{display:grid;grid-template-columns:1fr auto;gap:6px;margin:12px 0}
+#cameraPicker select,#cameraPicker input[type=range]{grid-column:1/-1;width:100%;max-width:none;accent-color:var(--accent)}
+#cameraPicker p{font-size:12px;color:var(--muted);margin:5px 0}
+@media(orientation:landscape){#cameraPicker[open]{inset:0 0 0 auto;margin:auto 0;width:min(360px,46vw);max-height:95dvh;border-radius:16px 0 0 16px}}
 </style>
 </head>
 <body>
@@ -184,7 +194,7 @@
 <section class="viewfinder" id="cameraView" aria-label="Aperçu de la caméra">
 <header><div class="brand"><span class="brand-mark" aria-hidden="true"></span><span>Snap<span class="accent">Tempo</span></span></div><button id="openSettings" class="icon-button" aria-label="Réglages" title="Réglages">⚙</button></header>
 <video id="video" autoplay muted playsinline></video><canvas id="demoCanvas" width="640" height="480" hidden></canvas><canvas id="referenceCanvas" aria-hidden="true" hidden></canvas><div id="placeholder" class="placeholder"><div class="camera-symbol" aria-hidden="true"><i></i></div><button id="startCamera" class="primary">Activer la caméra</button><details class="other-options"><summary>Autres options</summary><div class="local-tools"><button id="diagnosticsButton">Diagnostic caméra</button><button id="demoButton">Mode démo</button><button id="importPhoto">Photo système</button><button id="importVideo">Vidéo vers GIF</button></div></details><p id="diagnostic" class="diagnostic" role="status" hidden></p><input id="filePhoto" type="file" accept="image/*" hidden><input id="fileVideo" type="file" accept="video/*" hidden></div>
-<div class="top-overlay"><button id="openReference" class="tag ref-toggle" aria-label="Ouvrir la photo de référence">Réf.</button><button id="flipCamera" class="tag flip" disabled aria-label="Changer de caméra">⇄</button></div>
+<div class="top-overlay"><button id="openReference" class="tag ref-toggle" aria-label="Ouvrir la photo de référence">Réf.</button><button id="flipCamera" class="tag flip" disabled aria-label="Choisir la caméra" title="Choisir la caméra">Cam</button></div>
 <div id="countdown" class="countdown" aria-live="assertive" hidden></div><div id="recording" class="recording" hidden><span></span> GIF en cours <b id="progressText"></b></div><div id="flash" class="flash"></div>
 <div class="mode" role="group" aria-label="Mode de capture"><button data-mode="photo" class="active" aria-pressed="true">Photo</button><button data-mode="selfie" aria-pressed="false">Selfie</button><button data-mode="gif" aria-pressed="false">GIF animé</button></div>
 <div class="bottom-overlay"><span id="status" role="status" hidden></span><button id="cancel" class="tag" hidden>Annuler</button><div id="referenceTools" hidden><button id="referenceToggle" class="tag" aria-pressed="true" aria-label="Masquer la référence">Masquer</button><button id="referenceAlign" class="tag" aria-pressed="false">Aligner</button><button id="referenceReset" class="tag">Recentrer</button></div></div>
@@ -195,6 +205,14 @@
 </section>
 
 </main>
+<dialog id="cameraPicker" aria-labelledby="cameraPickerTitle">
+<div class="dialog-head"><h2 id="cameraPickerTitle">Caméra</h2><button class="icon-button" data-close="cameraPicker" aria-label="Fermer">×</button></div>
+<div class="camera-shortcuts"><button id="cameraRear" class="secondary">Arrière</button><button id="cameraFront" class="secondary">Avant</button></div>
+<label>Objectif<select id="cameraDevice" aria-label="Objectif disponible"></select></label>
+<p id="cameraDeviceHint" hidden></p>
+<label id="cameraZoomRow" hidden>Zoom <output id="cameraZoomValue">1×</output><input id="cameraZoom" type="range" min="1" max="1" step="0.1" value="1"></label>
+<p id="cameraPickerStatus" role="status" hidden></p>
+</dialog>
 <dialog id="settings"><div class="dialog-head"><h2>Réglages</h2><button data-close="settings" class="icon-button" aria-label="Fermer">×</button></div><label>Retardateur<select id="captureDelay"><option value="0">Sans délai</option><option value="3" selected>3 secondes</option><option value="5">5 secondes</option><option value="10">10 secondes</option></select></label><label>Durée du GIF<select id="gifDuration"><option value="2">2 secondes</option><option value="3" selected>3 secondes</option><option value="5">5 secondes</option></select></label><label>Images par seconde<select id="gifFps"><option value="4" selected>4 i/s</option><option value="6">6 i/s</option><option value="8">8 i/s</option></select></label><label>Taille maximale du GIF<select id="gifSize"><option value="240">240 px</option><option value="360" selected>360 px</option><option value="480">480 px</option></select></label><label class="check"><input type="checkbox" id="mirror" checked> Enregistrer les selfies en miroir</label><button id="openReferenceSettings" class="secondary">Photo de référence</button><button id="stopCamera" class="secondary">Désactiver la caméra</button></dialog>
 <dialog id="referenceEditor" class="empty" aria-labelledby="referenceTitle">
   <div class="reference-editor-head"><button id="referenceBack" class="secondary" aria-label="Retour à la caméra">Retour</button><h2 id="referenceTitle">Photo de référence</h2><button id="removeReference" class="secondary" hidden>Retirer</button></div>
@@ -225,7 +243,7 @@
 <div id="subjectTools" hidden><p id="subjectHint" class="muted" role="status">Marquez le sujet, puis le fond si nécessaire.</p><button id="autoSubject" class="secondary">Proposition automatique</button><div class="subject-actions"><button id="markForeground" class="secondary active" aria-pressed="true">Sujet</button><button id="markBackground" class="secondary" aria-pressed="false">Fond</button><button id="clearSubject" class="secondary">Effacer</button></div></div>
 <button id="toggleSubjectGuide" class="primary">Délimiter le sujet</button>
 </div><details id="adjustments" class="adjustments"><summary>Ajuster l’effet</summary><label class="fx-row">Intensité<input id="effectAmount" type="range" min="0" max="100" value="75"><output id="effectValue">75 %</output></label><label class="fx-row">Second effet<select id="secondLook"></select></label><label class="fx-row">Intensité second effet<input id="secondAmount" type="range" min="0" max="100" value="45"><output id="secondValue">45 %</output></label><label id="motionAdjust" class="fx-row" hidden>Intensité animation<input id="motionAmount" type="range" min="0" max="100" value="75"><output id="motionValue">75 %</output></label><label class="fx-row">Texture<select id="effectTexture"></select></label><label class="fx-row">Intensité texture<input id="textureAmount" type="range" min="0" max="100" value="45"><output id="textureValue">45 %</output></label></details></div><p id="previewStatus" role="status" class="muted" hidden></p><div class="preview-actions"><button id="download" class="primary">Enregistrer</button><button id="share" class="secondary">Partager</button><button id="delete" class="danger">Supprimer</button></div></dialog>
-<dialog id="diagnosticDialog"><div class="dialog-head"><h2>Diagnostic caméra</h2><button data-close="diagnosticDialog" class="icon-button" aria-label="Fermer">×</button></div><p id="diagnosticAdvice" class="muted"></p><pre id="diagnosticReport" style="white-space:pre-wrap;overflow-wrap:anywhere;line-height:1.55;font-size:13px;background:#101114;padding:12px;border-radius:10px"></pre><button id="copyDiagnostic" class="primary">Copier le diagnostic</button><p id="copyStatus" class="muted" role="status"></p></dialog><script src="effects.js?v=0.8.0"></script><script src="subject.js?v=0.8.0"></script><script src="reference.js?v=0.11.0"></script><script>/* A dependency-free GIF89a writer using a 256-color RGB332 palette. */
+<dialog id="diagnosticDialog"><div class="dialog-head"><h2>Diagnostic caméra</h2><button data-close="diagnosticDialog" class="icon-button" aria-label="Fermer">×</button></div><p id="diagnosticAdvice" class="muted"></p><pre id="diagnosticReport" style="white-space:pre-wrap;overflow-wrap:anywhere;line-height:1.55;font-size:13px;background:#101114;padding:12px;border-radius:10px"></pre><button id="copyDiagnostic" class="primary">Copier le diagnostic</button><p id="copyStatus" class="muted" role="status"></p></dialog><script src="effects.js?v=0.8.0"></script><script src="subject.js?v=0.8.0"></script><script src="reference.js?v=0.11.0"></script><script src="camera.js?v=0.13.0"></script><script>/* A dependency-free GIF89a writer using a 256-color RGB332 palette. */
 (function(root){
   'use strict';
   class GifEncoder {
@@ -278,20 +296,97 @@ function refresh(){
   $('sound').setAttribute('aria-pressed',prefs.sound);$('soundIcon').textContent=prefs.sound?'♪':'×';
   $('captureDelay').value=prefs.delay;$('captureDelay').disabled=busy||starting;
   $('gifDuration').value=prefs.duration;$('gifFps').value=prefs.fps;$('gifSize').value=prefs.size;$('mirror').checked=prefs.mirror;
-  updateReferenceOverlay();
+  updateReferenceOverlay();refreshCameraControls();
 }
-function releaseCamera(){demo=false;cancelAnimationFrame(raf);demoCanvas.hidden=true;if(stream)stream.getTracks().forEach(t=>t.stop());stream=null;video.srcObject=null;video.classList.remove('active');$('placeholder').hidden=false;updateReferenceOverlay();}
-async function openCamera(target){
-  if(starting||busy)return;starting=true;lastCameraError=null;refresh();releaseCamera();status('Ouverture de la caméra…');
+// Device IDs are stored locally, separately from capture preferences.
+let cameraPrefs=SnapCamera.readPrefs(null);
+try{cameraPrefs=SnapCamera.readPrefs(JSON.parse(localStorage.getItem('snaptempo-camera-prefs')||'null'));}catch{}
+let cameraDevices=[],cameraDeviceId='',cameraEpoch=0,zoomRevision=0,zoomChain=Promise.resolve(),cameraListRevision=0;
+function saveCameraPrefs(){try{localStorage.setItem('snaptempo-camera-prefs',JSON.stringify(cameraPrefs));}catch{}}
+function pickerStatus(message){$('cameraPickerStatus').textContent=message;$('cameraPickerStatus').hidden=!message;}
+function refreshCameraControls(){
+  const blocked=busy||starting,track=stream?.getVideoTracks()[0],range=SnapCamera.zoomRange(track);
+  $('cameraDevice').disabled=blocked||!stream||cameraDevices.length===0||(cameraDevices.length===1&&cameraDevices[0].id===cameraDeviceId);
+  for(const [id,target] of [['cameraFront','user'],['cameraRear','environment']]){
+    const b=$(id),selected=!!stream&&facing===target;b.disabled=blocked;b.classList.toggle('active',selected);b.setAttribute('aria-pressed',String(selected));
+  }
+  $('cameraZoomRow').hidden=!range;$('cameraZoom').disabled=blocked||!range;
+  if(range){
+    const input=$('cameraZoom');input.min=range.min;input.max=range.max;input.step=range.step;input.value=range.value;
+    $('cameraZoomValue').textContent=Number(range.value.toFixed(2))+'×';
+  }
+}
+async function scanCameras(){
+  const revision=++cameraListRevision;
+  let found=[];
+  try{found=SnapCamera.devices(await navigator.mediaDevices.enumerateDevices());}catch{}
+  if(revision!==cameraListRevision)return;
+  cameraDevices=found;
+  const select=$('cameraDevice');select.replaceChildren();
+  if(!found.length){const option=document.createElement('option');option.textContent='Caméra actuelle';option.value='';select.append(option);}
+  for(const d of found){const option=document.createElement('option');option.value=d.id;option.textContent=d.label;select.append(option);}
+  if(cameraDeviceId&&found.some(d=>d.id===cameraDeviceId))select.value=cameraDeviceId;
+  else if(found.length){const option=document.createElement('option');option.value='';option.textContent='Caméra actuelle (non identifiée)';select.prepend(option);select.value='';}
+  $('cameraDeviceHint').hidden=found.length>1;
+  $('cameraDeviceHint').textContent=found.length===1?'Un seul objectif exposé par le navigateur.':'Liste indisponible : utilisez Avant / Arrière.';
+  refreshCameraControls();
+}
+function releaseCamera(){
+  cameraEpoch++;zoomRevision++;zoomChain=Promise.resolve();cameraListRevision++;demo=false;cancelAnimationFrame(raf);demoCanvas.hidden=true;
+  const old=stream;stream=null;if(old)old.getTracks().forEach(t=>t.stop());
+  cameraDeviceId='';video.srcObject=null;video.classList.remove('active');$('placeholder').hidden=false;updateReferenceOverlay();
+}
+async function openCamera(target,id='',allowFallback=false){
+  if(starting||busy)return false;
+  starting=true;lastCameraError=null;refresh();releaseCamera();const epoch=cameraEpoch;status('Ouverture de la caméra…');
   try{
     if(!window.isSecureContext||!navigator.mediaDevices?.getUserMedia)throw new Error('SECURE');
-    const acquired=await navigator.mediaDevices.getUserMedia({audio:false,video:{facingMode:{ideal:target},width:{ideal:1920},height:{ideal:1080}}});
-    stream=acquired;const track=stream.getVideoTracks()[0];facing=track.getSettings().facingMode||target;
+    let acquired;
+    try{acquired=await navigator.mediaDevices.getUserMedia(SnapCamera.constraints(target,id));}
+    catch(e){if(!id||!allowFallback||!['NotFoundError','OverconstrainedError'].includes(e.name))throw e;id='';acquired=await navigator.mediaDevices.getUserMedia(SnapCamera.constraints(target,''));}
+    if(epoch!==cameraEpoch){acquired.getTracks().forEach(t=>t.stop());return false;}
+    stream=acquired;const track=stream.getVideoTracks()[0],settings=track.getSettings();
+    cameraDeviceId=settings.deviceId||id||'';facing=SnapCamera.facing(settings,track.label,target);
     track.addEventListener('ended',()=>{if(stream!==acquired)return;token++;releaseCamera();status('Caméra déconnectée');refresh();});
-    video.srcObject=stream;await video.play();if(!video.videoWidth)throw new Error('NOT_READY');
+    video.srcObject=stream;await video.play();if(epoch!==cameraEpoch)return false;if(!video.videoWidth)throw new Error('NOT_READY');
     video.classList.toggle('mirrored',facing==='user'&&prefs.mirror);video.classList.add('active');$('placeholder').hidden=true;status('Prêt');$('diagnostic').hidden=true;
-  }catch(e){lastCameraError=e;releaseCamera();status(e.message==='SECURE'?'Accès caméra indisponible dans ce navigateur.':e.name==='NotAllowedError'?'Permission caméra refusée. Vérifiez les autorisations du site et de Chrome.':e.name==='NotFoundError'?'Aucune caméra disponible.':'Caméra indisponible. Réessayez.');}
+    cameraPrefs.last=cameraDeviceId;cameraPrefs.lastFacing=facing==='user'?'user':'environment';
+    if(facing==='user'||facing==='environment')cameraPrefs[facing]=cameraDeviceId;
+    saveCameraPrefs();await scanCameras();return epoch===cameraEpoch&&stream===acquired;
+  }catch(e){if(epoch!==cameraEpoch)return false;lastCameraError=e;releaseCamera();status(e.message==='SECURE'?'Accès caméra indisponible dans ce navigateur.':e.name==='NotAllowedError'?'Permission caméra refusée. Vérifiez les autorisations du site et de Chrome.':e.name==='NotFoundError'?'Aucune caméra disponible.':'Caméra indisponible. Réessayez.');return false;}
   finally{starting=false;refresh();if(!stream){$('diagnostic').hidden=false;$('diagnostic').textContent=lastCameraError?.name==='NotAllowedError'?'Refus caméra : ouvrez Diagnostic caméra.':'Caméra indisponible : ouvrez Diagnostic caméra.';}}
+}
+function preferredCamera(target){return cameraPrefs[target]||'';}
+function startPreferredCamera(){
+  const target=prefs.mode==='selfie'?'user':prefs.mode==='photo'?'environment':cameraPrefs.lastFacing;
+  return openCamera(target,prefs.mode==='gif'?cameraPrefs.last:preferredCamera(target),true);
+}
+async function chooseCamera(target,id='',allowFallback=false){
+  if(starting||busy)return false;
+  const previous={id:cameraDeviceId,facing,wasActive:!!stream};pickerStatus('Changement de caméra…');
+  const ok=await openCamera(target,id,allowFallback);
+  if(ok){if(prefs.mode!=='gif'){prefs.mode=facing==='user'?'selfie':'photo';savePrefs();}refresh();pickerStatus('');return true;}
+  if(previous.wasActive&&document.visibilityState!=='hidden'){const recovered=await openCamera(previous.facing,previous.id,true);if(recovered&&prefs.mode!=='gif'){prefs.mode=facing==='user'?'selfie':'photo';savePrefs();refresh();}pickerStatus(recovered?'Objectif indisponible. Caméra précédente rétablie.':'Objectif indisponible. Réessayez.');}
+  else pickerStatus('Objectif indisponible. Réessayez.');
+  return false;
+}
+async function openCameraPicker(){
+  if(!stream||starting||busy)return;
+  pickerStatus('');$('cameraPicker').showModal();refreshCameraControls();await scanCameras();
+}
+function applyCameraZoom(value){
+  const track=stream?.getVideoTracks()[0],range=SnapCamera.zoomRange(track);
+  if(!range||busy||starting||!Number.isFinite(Number(value)))return;
+  const zoom=SnapCamera.clampZoom(value,range),revision=++zoomRevision;
+  $('cameraZoomValue').textContent=Number(zoom.toFixed(2))+'×';
+  zoomChain=zoomChain.catch(()=>{}).then(async()=>{
+    if(revision!==zoomRevision||track!==stream?.getVideoTracks()[0])return;
+    try{await track.applyConstraints({advanced:[{zoom}]});if(revision!==zoomRevision||track!==stream?.getVideoTracks()[0])return;
+      const actual=track.getSettings().zoom;pickerStatus(Number.isFinite(actual)&&Math.abs(actual-zoom)<=Math.max(.05,range.step/2)?'':'Zoom demandé non appliqué par la caméra.');
+    }catch{if(revision===zoomRevision)pickerStatus('Zoom indisponible sur cet objectif.');}
+    if(revision===zoomRevision&&track===stream?.getVideoTracks()[0])refreshCameraControls();
+  });
+  return zoomChain;
 }
 function flash(){$('flash').classList.remove('on');void $('flash').offsetWidth;$('flash').classList.add('on');}
 function beep(high=false){if(!prefs.sound||!audio||audio.state!=='running')return;try{const o=audio.createOscillator(),g=audio.createGain();o.frequency.value=high?1000:650;g.gain.setValueAtTime(.065,audio.currentTime);g.gain.exponentialRampToValueAtTime(.001,audio.currentTime+.12);o.connect(g);g.connect(audio.destination);o.start();o.stop(audio.currentTime+.13);}catch{}}
@@ -530,9 +625,15 @@ $('randomEffect').onclick=()=>{
   else{const choices=(SnapEffects.groups[category]||SnapEffects.groups.colors).ids.filter(v=>v!=='none'&&v!==editConfig.look);selectEffect(choices[Math.floor(Math.random()*choices.length)]);}
 };
 $('preview').addEventListener('close',()=>{if($('preview').open)return;editRevision++;stopThumbs();editSource=null;thumbRaw=null;subjectRaw=null;subjectMask=null;maskKey='';editBackground=null;backgroundLoadId++;trackCache=null;guideMode=false;drawing=false;current=null;exportReady(false);$('previewImage').removeAttribute('src');});
-$('startCamera').onclick=()=>openCamera(prefs.mode==='selfie'?'user':facing);
-$('flipCamera').onclick=async()=>{const target=facing==='user'?'environment':'user';if(prefs.mode!=='gif'){prefs.mode=target==='user'?'selfie':'photo';savePrefs();}await openCamera(target);};
-document.querySelectorAll('[data-mode]').forEach(b=>b.onclick=async()=>{const mode=b.dataset.mode;prefs.mode=mode;savePrefs();refresh();const target=mode==='selfie'?'user':mode==='photo'?'environment':facing;if(stream&&target!==facing)await openCamera(target);});
+$('startCamera').onclick=startPreferredCamera;
+$('flipCamera').onclick=openCameraPicker;
+$('cameraFront').onclick=()=>chooseCamera('user',preferredCamera('user'),true);
+$('cameraRear').onclick=()=>chooseCamera('environment',preferredCamera('environment'),true);
+$('cameraDevice').onchange=e=>{const id=e.target.value;if(id&&id!==cameraDeviceId)chooseCamera(facing,id,false);};
+$('cameraZoom').oninput=e=>applyCameraZoom(e.target.value);
+$('cameraZoom').onchange=e=>applyCameraZoom(e.target.value);
+navigator.mediaDevices?.addEventListener?.('devicechange',()=>{if(stream)scanCameras();});
+document.querySelectorAll('[data-mode]').forEach(b=>b.onclick=async()=>{if(busy||starting)return;const mode=b.dataset.mode;prefs.mode=mode;savePrefs();refresh();const target=mode==='selfie'?'user':mode==='photo'?'environment':facing;if(stream&&target!==facing)await chooseCamera(target,preferredCamera(target),true);});
 $('shutter').onclick=take;$('cancel').onclick=cancel;$('sound').onclick=()=>{prefs.sound=!prefs.sound;savePrefs();refresh();};
 $('openSettings').onclick=()=>$('settings').showModal();$('galleryButton').onclick=()=>{renderGallery();$('gallery').showModal();};
 for(const [id,key] of [['captureDelay','delay'],['gifDuration','duration'],['gifFps','fps'],['gifSize','size']])$(id).onchange=e=>{prefs[key]=Number(e.target.value);savePrefs();refresh();};

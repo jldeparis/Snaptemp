@@ -6,7 +6,7 @@ const settings=html.match(/<dialog id="settings"[\s\S]*?<\/dialog>/)[0];
 assert.ok(!controls.includes('Retardateur')&&!controls.includes('captureDelay'));
 assert.match(settings,/<select id="captureDelay">/);
 assert.deepEqual([...settings.match(/<select id="captureDelay">([\s\S]*?)<\/select>/)[1].matchAll(/value="(\d+)"/g)].map(m=>Number(m[1])),[0,3,5,10]);
-const prefsCode=html.slice(html.indexOf('const prefs='),html.indexOf('function releaseCamera'));
+const prefsCode=html.slice(html.indexOf('const prefs='),html.indexOf('// Device IDs are stored locally'));
 const takeCode=html.slice(html.indexOf('async function take(){'),html.indexOf('function renderGallery(){'));
 const handler=html.split('\n').find(l=>l.startsWith("for(const [id,key] of [['captureDelay','delay']"));
 function create(stored){
@@ -14,7 +14,7 @@ function create(stored){
   const $=id=>{if(!elements.has(id)){const classes=new Set();const e={classes,classList:{toggle(name,on){if(on)classes.add(name);else classes.delete(name);}},setAttribute(){}};if(id==='countdown')Object.defineProperty(e,'textContent',{set:n=>numbers.push(n)});elements.set(id,e);}return elements.get(id);};
   const isCapturing=()=>{$('captureApp');return $('captureApp').classes.has('capturing');};
   const checkCapture=()=>{assert.equal(isCapturing(),true);assert.equal($('cancel').hidden,false);};
-  const ctx=vm.createContext({$,document:{querySelectorAll:()=>[]},localStorage:{getItem:()=>saved,setItem:(key,value)=>{assert.equal(key,'snaptempo-prefs');saved=value;}},performance:{now:()=>clock},setTimeout:(fn,ms)=>{checkCapture();clock+=ms;fn();},console,Blob,updateReferenceOverlay(){},beep(){},flash(){},captureCanvas:()=>{checkCapture();return {width:1,height:1,toBlob:fn=>fn(new Blob(['photo']))};},draw:()=>({getImageData:()=>({data:new Uint8ClampedArray(4)})}),GifEncoder:class{addFrame(){}finish(){return new Blob(['gif']);}},addCapture:(blob,mode)=>captures.push({blob,mode})});
+  const ctx=vm.createContext({$,document:{querySelectorAll:()=>[]},localStorage:{getItem:()=>saved,setItem:(key,value)=>{assert.equal(key,'snaptempo-prefs');saved=value;}},performance:{now:()=>clock},setTimeout:(fn,ms)=>{checkCapture();clock+=ms;fn();},console,Blob,updateReferenceOverlay(){},refreshCameraControls(){},beep(){},flash(){},captureCanvas:()=>{checkCapture();return {width:1,height:1,toBlob:fn=>fn(new Blob(['photo']))};},draw:()=>({getImageData:()=>({data:new Uint8ClampedArray(4)})}),GifEncoder:class{addFrame(){}finish(){return new Blob(['gif']);}},addCapture:(blob,mode)=>captures.push({blob,mode})});
   vm.runInContext(prefsCode+'\n'+takeCode+'\n'+handler+'\nrefresh();',ctx);
   return {ctx,$,numbers,captures,isCapturing,stored:()=>JSON.parse(saved)};
 }
