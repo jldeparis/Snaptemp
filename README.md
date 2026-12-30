@@ -1,4 +1,4 @@
-# SnapTempo 0.10.0
+# SnapTempo 0.11.0
 
 Application de capture mobile en HTML et JavaScript : photos, selfies, GIF animés, retardateur, galerie d'effets après capture et retouche non destructive. Interface adaptative portrait/paysage. Traitements effectués sur l'appareil, sans transmission des captures au serveur.
 
@@ -56,3 +56,13 @@ La page vitrine [Karateoke](karateoke/) présente le concept karaté et karaoké
 Dans **Réglages → Photo de référence**, charger une image du téléphone. Les contours forts sont extraits localement (lissage gaussien, gradient de Sobel, suppression des non-maxima) et affichés sur un fond entièrement transparent au-dessus de la caméra. Opacité initiale : 50 %, ajustable de 0 à 100 %. Le seuil règle la sélection des contours ; quatre couleurs sont disponibles.
 
 Le bouton **Réf.** permet de masquer ou réafficher le calque sans perdre la référence. L'image est ajustée au cadre visible de la caméra sans déformation, en portrait et en paysage. Le calque guide le cadrage mais n'est jamais inclus dans les médias capturés (photo, selfie ou GIF). L'image reste uniquement en mémoire dans la session ; les réglages numériques et la couleur sont mémorisés localement. Pas de transmission ni de modèle externe. La détection repose sur le contraste, pas sur la reconnaissance du sujet.
+
+## Nouveauté 0.11.0 — Silhouette et alignement
+
+Le mode **Silhouette IA** (par défaut) utilise U²-Net-p, un réseau de détection des objets saillants (Qin et al., *Pattern Recognition*, 106, 107404, 2020). La photo redimensionnée à 320 × 320 est traitée uniquement dans un Web Worker par ONNX Runtime Web 1.17.3, en WebAssembly monothread. Le modèle public de 4,57 Mo (Apache-2.0) est téléchargé HTTPS depuis [ce miroir](https://huggingface.co/edgetools/u2netp/tree/25dee37ab19c5b6ad64ba6578eba63f1ae07720c), avec contrôle SHA-256 ; le moteur et son WASM sont téléchargés depuis jsDelivr. Aucune API de calcul distante, aucune clé, aucune transmission des photos. Les téléchargements initiaux exigent une connexion ; le cache navigateur est dépendant de Chrome. [U²-Net](https://github.com/xuebinqin/U-2-Net), [ONNX Runtime](https://github.com/microsoft/onnxruntime) (MIT).
+
+Le masque est nettoyé par filtrage spatial, élimination des petites composantes et remplissage des trous : seuls les contours extérieurs sont affichés. Le mode **Silhouette locale** réutilise la segmentation classique par contraste et distance géodésique, disponible sans téléchargement. Il sert également de secours si l'IA ne se charge pas. Les modes Contours détaillés et Photo entière restent disponibles. La simplification et le seuil ajustent le résultat.
+
+Après import, **Aligner** active le déplacement à un doigt, le zoom et la rotation à deux doigts ; **Terminer** verrouille le cadrage et **Recentrer** réinitialise le zoom et la rotation, puis centre la silhouette détectée (ou l’image entière dans les autres modes). Les commandes et le calque sont indépendants du média capturé. Les positions sont conservées lors du changement de taille de l'aperçu. Le modèle peut confondre les objets et le fond, notamment s'ils se ressemblent ; la qualification réelle du chargement, de l'inférence et des gestes sur Android reste nécessaire.
+
+**Qualification du modèle :** `node tests/reference-ai-real.cjs <dossier-assets>` exécute le véritable modèle et le moteur WebAssembly dans un environnement de worker reproduit par Node.js, sur une image synthétique. Le dossier contient les trois fichiers téléchargés depuis les URL définies dans `reference-ai.js` : `u2netp.onnx`, `ort.min.js`, `ort-wasm-simd.wasm`. Le test ne remplace pas une validation dans un navigateur mobile réel.

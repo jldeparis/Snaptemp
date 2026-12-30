@@ -1,6 +1,6 @@
 /* Validate the outline mask, geometry, capture isolation and local UI lifecycle. */
 const assert=require('node:assert/strict'),fs=require('node:fs'),vm=require('node:vm');
-const R=require('../reference.js'),html=fs.readFileSync(require('node:path').join(__dirname,'../index.html'),'utf8');
+const R=require('../reference.js'),S=require('../subject.js'),html=fs.readFileSync(require('node:path').join(__dirname,'../index.html'),'utf8');
 const w=64,h=48,rgba=new Uint8ClampedArray(w*h*4);
 for(let y=0;y<h;y++)for(let x=0;x<w;x++){
   const i=(y*w+x)*4,v=x>=16&&x<48&&y>=12&&y<36?255:0;
@@ -18,16 +18,42 @@ const cyan=R.render(edges,w,h,35,'#00e5ff');const idx=cyan.data.findIndex((v,i)=
 assert.deepEqual(R.fitRect(400,800,400,300),{x:0,y:250,width:400,height:300});
 assert.deepEqual(R.fitRect(800,400,300,400),{x:250,y:0,width:300,height:400});
 const block=html.slice(html.indexOf('// Reference images stay in memory'),html.lastIndexOf('refresh();renderGallery();'));
-const nodes=new Map(),storage=new Map();let revoked=0,drew=null;
+const nodes=new Map(),storage=new Map();let revoked=0,drew=null,lastWorker;
+class Worker{constructor(url){assert.match(url,/reference-ai\.js/);lastWorker=this;}postMessage(data){assert.equal(data.rgba.byteLength,320*320*4);}terminate(){this.terminated=true;}}
+const mask=new Uint8Array(320*320);
+for(let y=70;y<230;y++)for(let x=45;x<185;x++)if(!(x>80&&x<110&&y>110&&y<150))mask[y*320+x]=255;
+mask[12*320+20]=255;
+const sil=R.silhouette(mask,320,320,320,320,35,0);
+assert.ok(sil.count>500);
+assert.equal(sil.data[(12*320+20)*4+3],0);
+assert.equal(sil.data[(120*320+81)*4+3],0);
+assert.equal(sil.data[(70*320+100)*4+3],255);
+assert.equal(R.silhouette(new Uint8Array(320*320),320,320,320,320).count,0);
+const p0={x:0,y:0,scale:1,angle:0},f={x:0,y:0,width:400,height:300};
+assert.deepEqual(R.gesture(p0,f,[{x:100,y:100}],[{x:140,y:130}]),{x:.1,y:.1,scale:1,angle:0});
+const zoom=R.gesture(p0,f,[{x:150,y:150},{x:250,y:150}],[{x:200,y:50},{x:200,y:250}]);
+assert.equal(zoom.scale,2);assert.equal(zoom.angle,90);assert.equal(zoom.x,0);assert.equal(zoom.y,0);
+
 const $=id=>{if(!nodes.has(id))nodes.set(id,{style:{},classList:{toggle(){}},setAttribute(){},addEventListener(){},getContext(){return {createImageData:(w,h)=>({data:new Uint8ClampedArray(w*h*4)}),putImageData(p){drew=p;}}}});return nodes.get(id);};
 Object.assign($('cameraView'),{clientWidth:400,clientHeight:800});
-const ctx=vm.createContext({$,SnapReference:R,video:{videoWidth:400,videoHeight:300,addEventListener(){}},demoCanvas:{width:640,height:480},demo:false,hasSource:()=>true,localStorage:{getItem:k=>storage.get(k),setItem:(k,v)=>storage.set(k,v)},window:{addEventListener(){}},URL:{createObjectURL:()=>'blob:ref',revokeObjectURL:()=>revoked++},Image:class{naturalWidth=w;naturalHeight=h;async decode(){}},document:{createElement:()=>({getContext:()=>({drawImage(){},getImageData:()=>({data:rgba})})})}});
+const ctx=vm.createContext({$,SnapReference:R,SnapSubject:S,Worker,ArrayBuffer,Uint8Array,busy:false,setTimeout:()=>123,clearTimeout(){},video:{videoWidth:400,videoHeight:300,addEventListener(){}},demoCanvas:{width:640,height:480},demo:false,hasSource:()=>true,localStorage:{getItem:k=>storage.get(k),setItem:(k,v)=>storage.set(k,v)},window:{addEventListener(){}},URL:{createObjectURL:()=>'blob:ref',revokeObjectURL:()=>revoked++},Image:class{naturalWidth=w;naturalHeight=h;async decode(){}},document:{createElement:()=>({getContext:()=>({drawImage(){},getImageData:(x,y,w,h)=>({data:w===320?new Uint8ClampedArray(320*320*4):rgba})})})}});
 vm.runInContext(block,ctx);
 (async()=>{
   assert.equal($('referenceOpacity').value,50);
   await vm.runInContext('loadReferenceFile({})',ctx);
   assert.equal(revoked,1);assert.equal($('referenceOptions').hidden,false);assert.equal($('referenceCanvas').hidden,false);assert.ok(drew.data.some((v,i)=>i%4===3&&v===255));
-  assert.deepEqual($('referenceCanvas').style,{left:'0px',top:'250px',width:'400px',height:'300px',opacity:'0.5'});
+  assert.deepEqual($('referenceCanvas').style,{left:'0px',top:'250px',width:'400px',height:'300px',opacity:'0.5',transform:'rotate(0deg)'});
+  assert.equal($('referenceMode').value,'ai');assert.ok(lastWorker);
+  lastWorker.onmessage({data:{mask:mask.buffer}});assert.equal(lastWorker.terminated,true);
+  assert.equal($('referenceStatus').textContent,'Silhouette IA prête');
+  $('referenceReset').onclick();assert.ok(parseFloat($('referenceCanvas').style.left)>0);
+  vm.runInContext('resetReferencePose()',ctx);
+  $('referenceMode').onchange({target:{value:'photo'}});assert.deepEqual(drew.data,rgba);
+  $('referenceMode').onchange({target:{value:'ai'}});assert.equal($('referenceStatus').textContent,'Silhouette IA prête');
+  await vm.runInContext('loadReferenceFile({})',ctx);const failing=lastWorker;failing.onerror();assert.equal(failing.terminated,true);assert.equal($('referenceMode').value,'local');assert.match($('referenceStatus').textContent,/IA indisponible/);
+  $('referenceMode').onchange({target:{value:'ai'}});const stale=lastWorker; $('referenceMode').onchange({target:{value:'local'}});assert.equal(stale.terminated,true);stale.onmessage({data:{mask:mask.buffer}});assert.equal($('referenceMode').value,'local');
+  $('referenceAlign').onclick();assert.equal($('referenceAlign').textContent,'Terminer');vm.runInContext('busy=true;updateReferenceOverlay()',ctx);assert.equal($('referenceTools').hidden,true);vm.runInContext('busy=false;updateReferenceOverlay()',ctx);
+
   $('referenceOpacity').oninput({target:{value:'75'}});assert.equal($('referenceCanvas').style.opacity,'0.75');
   $('referenceOpacity').onchange({target:{value:'75'}});assert.equal(JSON.parse(storage.get('snaptempo-reference-prefs')).opacity,75);
   $('referenceToggle').onclick();assert.equal($('referenceCanvas').hidden,true);$('referenceToggle').onclick();assert.equal($('referenceCanvas').hidden,false);

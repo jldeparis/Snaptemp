@@ -151,6 +151,7 @@
 .reference-settings label{margin:10px 0}
 .reference-settings .reference-range{display:grid;grid-template-columns:1fr auto;gap:6px 12px}.reference-settings input[type=range]{grid-column:1/-1;width:100%;accent-color:var(--accent)}
 .reference-settings output{color:var(--muted);font-size:12px}
+#referenceTools{display:flex;gap:6px;margin-left:auto}#referenceTools button.active{border-color:var(--accent);color:var(--accent)}.viewfinder.reference-aligning{touch-action:none;cursor:move}
 #referenceStatus{font-size:12px;color:var(--muted);margin:8px 0 0}
 </style>
 </head>
@@ -162,7 +163,7 @@
 <div class="top-overlay"><button id="referenceToggle" class="tag ref-toggle" hidden aria-pressed="true" aria-label="Masquer la référence">Réf.</button><button id="flipCamera" class="tag flip" disabled aria-label="Changer de caméra">⇄</button></div>
 <div id="countdown" class="countdown" aria-live="assertive" hidden></div><div id="recording" class="recording" hidden><span></span> GIF en cours <b id="progressText"></b></div><div id="flash" class="flash"></div>
 <div class="mode" role="group" aria-label="Mode de capture"><button data-mode="photo" class="active" aria-pressed="true">Photo</button><button data-mode="selfie" aria-pressed="false">Selfie</button><button data-mode="gif" aria-pressed="false">GIF animé</button></div>
-<div class="bottom-overlay"><span id="status" role="status" hidden></span><button id="cancel" class="tag" hidden>Annuler</button></div>
+<div class="bottom-overlay"><span id="status" role="status" hidden></span><button id="cancel" class="tag" hidden>Annuler</button><div id="referenceTools" hidden><button id="referenceAlign" class="tag" aria-pressed="false">Aligner</button><button id="referenceReset" class="tag">Recentrer</button></div></div>
 </section>
 <section class="controls" aria-label="Commandes de capture">
 <div class="shutter-row"><button id="galleryButton" class="gallery-button" aria-label="Ouvrir les captures"><span id="thumbnail" class="thumbnail">▧</span><small>Galerie</small></button><button id="shutter" class="shutter" aria-label="Prendre une photo" disabled><span></span></button><button id="sound" class="sound-button" aria-pressed="true" aria-label="Son du retardateur"><span id="soundIcon">♪</span><small>Son</small></button></div>
@@ -170,7 +171,7 @@
 </section>
 
 </main>
-<dialog id="settings"><div class="dialog-head"><h2>Réglages</h2><button data-close="settings" class="icon-button" aria-label="Fermer">×</button></div><label>Retardateur<select id="captureDelay"><option value="0">Sans délai</option><option value="3" selected>3 secondes</option><option value="5">5 secondes</option><option value="10">10 secondes</option></select></label><label>Durée du GIF<select id="gifDuration"><option value="2">2 secondes</option><option value="3" selected>3 secondes</option><option value="5">5 secondes</option></select></label><label>Images par seconde<select id="gifFps"><option value="4" selected>4 i/s</option><option value="6">6 i/s</option><option value="8">8 i/s</option></select></label><label>Taille maximale du GIF<select id="gifSize"><option value="240">240 px</option><option value="360" selected>360 px</option><option value="480">480 px</option></select></label><label class="check"><input type="checkbox" id="mirror" checked> Enregistrer les selfies en miroir</label><details class="reference-settings"><summary>Photo de référence</summary><button id="loadReference" class="secondary">Charger une photo</button><input id="referenceFile" type="file" accept="image/*" hidden><div id="referenceOptions" hidden><label class="check"><input type="checkbox" id="referenceVisible" checked> Afficher les contours</label><label class="reference-range">Opacité <output id="referenceOpacityValue">50 %</output><input type="range" id="referenceOpacity" min="0" max="100" value="50"></label><label class="reference-range">Seuil des contours <output id="referenceThresholdValue">35 %</output><input type="range" id="referenceThreshold" min="0" max="100" value="35"></label><label>Couleur<select id="referenceColor"><option value="#d9fb76">Vert clair</option><option value="#ffffff">Blanc</option><option value="#00e5ff">Cyan</option><option value="#000000">Noir</option></select></label><button id="removeReference" class="secondary">Retirer la référence</button></div><p id="referenceStatus" role="status" hidden></p></details><button id="stopCamera" class="secondary">Désactiver la caméra</button><a href="karateoke/" class="secondary" style="display:block;text-align:center;color:inherit;text-decoration:none;margin-top:12px">Karateoke</a></dialog>
+<dialog id="settings"><div class="dialog-head"><h2>Réglages</h2><button data-close="settings" class="icon-button" aria-label="Fermer">×</button></div><label>Retardateur<select id="captureDelay"><option value="0">Sans délai</option><option value="3" selected>3 secondes</option><option value="5">5 secondes</option><option value="10">10 secondes</option></select></label><label>Durée du GIF<select id="gifDuration"><option value="2">2 secondes</option><option value="3" selected>3 secondes</option><option value="5">5 secondes</option></select></label><label>Images par seconde<select id="gifFps"><option value="4" selected>4 i/s</option><option value="6">6 i/s</option><option value="8">8 i/s</option></select></label><label>Taille maximale du GIF<select id="gifSize"><option value="240">240 px</option><option value="360" selected>360 px</option><option value="480">480 px</option></select></label><label class="check"><input type="checkbox" id="mirror" checked> Enregistrer les selfies en miroir</label><details class="reference-settings"><summary>Photo de référence</summary><button id="loadReference" class="secondary">Charger une photo</button><input id="referenceFile" type="file" accept="image/*" hidden><div id="referenceOptions" hidden><label>Affichage<select id="referenceMode"><option value="ai">Silhouette IA</option><option value="local">Silhouette locale</option><option value="edges">Contours détaillés</option><option value="photo">Photo entière</option></select></label><label class="check"><input type="checkbox" id="referenceVisible" checked> Afficher les contours</label><label class="reference-range">Opacité <output id="referenceOpacityValue">50 %</output><input type="range" id="referenceOpacity" min="0" max="100" value="50"></label><label class="reference-range" id="referenceThresholdRow">Seuil <output id="referenceThresholdValue">35 %</output><input type="range" id="referenceThreshold" min="0" max="100" value="35"></label><label class="reference-range" id="referenceSimplifyRow">Simplification <output id="referenceSimplifyValue">45 %</output><input type="range" id="referenceSimplify" min="0" max="100" value="45"></label><label id="referenceColorRow">Couleur<select id="referenceColor"><option value="#d9fb76">Vert clair</option><option value="#ffffff">Blanc</option><option value="#00e5ff">Cyan</option><option value="#000000">Noir</option></select></label><button id="removeReference" class="secondary">Retirer la référence</button></div><p id="referenceStatus" role="status" hidden></p></details><button id="stopCamera" class="secondary">Désactiver la caméra</button><a href="karateoke/" class="secondary" style="display:block;text-align:center;color:inherit;text-decoration:none;margin-top:12px">Karateoke</a></dialog>
 <dialog id="gallery"><div class="dialog-head"><h2>Captures</h2><button data-close="gallery" class="icon-button" aria-label="Fermer">×</button></div><div id="captures" class="captures"></div></dialog>
 <dialog id="preview" class="editor"><div class="dialog-head"><h2 id="previewTitle">Retouche</h2><button data-close="preview" class="icon-button" aria-label="Fermer">×</button></div><img id="previewImage" alt="Aperçu de la capture"><canvas id="subjectGuide" aria-label="Marquer le sujet et le fond sur la photo" hidden></canvas><div class="edit-section" id="editSection"><div class="edit-heading"><select id="effectCategory" aria-label="Catégorie d’effets"></select><button id="randomEffect" class="subtle">Surprise</button></div><div id="effectGallery" class="edit-grid" role="group" aria-label="Galerie des effets"></div><div id="subjectPanel" class="subject-panel" hidden>
 <label>Fond<select id="subjectStyle"></select></label>
@@ -179,7 +180,7 @@
 <div id="subjectTools" hidden><p id="subjectHint" class="muted" role="status">Marquez le sujet, puis le fond si nécessaire.</p><button id="autoSubject" class="secondary">Proposition automatique</button><div class="subject-actions"><button id="markForeground" class="secondary active" aria-pressed="true">Sujet</button><button id="markBackground" class="secondary" aria-pressed="false">Fond</button><button id="clearSubject" class="secondary">Effacer</button></div></div>
 <button id="toggleSubjectGuide" class="primary">Délimiter le sujet</button>
 </div><details id="adjustments" class="adjustments"><summary>Ajuster l’effet</summary><label class="fx-row">Intensité<input id="effectAmount" type="range" min="0" max="100" value="75"><output id="effectValue">75 %</output></label><label class="fx-row">Second effet<select id="secondLook"></select></label><label class="fx-row">Intensité second effet<input id="secondAmount" type="range" min="0" max="100" value="45"><output id="secondValue">45 %</output></label><label id="motionAdjust" class="fx-row" hidden>Intensité animation<input id="motionAmount" type="range" min="0" max="100" value="75"><output id="motionValue">75 %</output></label><label class="fx-row">Texture<select id="effectTexture"></select></label><label class="fx-row">Intensité texture<input id="textureAmount" type="range" min="0" max="100" value="45"><output id="textureValue">45 %</output></label></details></div><p id="previewStatus" role="status" class="muted" hidden></p><div class="preview-actions"><button id="download" class="primary">Enregistrer</button><button id="share" class="secondary">Partager</button><button id="delete" class="danger">Supprimer</button></div></dialog>
-<dialog id="diagnosticDialog"><div class="dialog-head"><h2>Diagnostic caméra</h2><button data-close="diagnosticDialog" class="icon-button" aria-label="Fermer">×</button></div><p id="diagnosticAdvice" class="muted"></p><pre id="diagnosticReport" style="white-space:pre-wrap;overflow-wrap:anywhere;line-height:1.55;font-size:13px;background:#101114;padding:12px;border-radius:10px"></pre><button id="copyDiagnostic" class="primary">Copier le diagnostic</button><p id="copyStatus" class="muted" role="status"></p></dialog><script src="effects.js?v=0.8.0"></script><script src="subject.js?v=0.8.0"></script><script src="reference.js?v=0.10.0"></script><script>/* A dependency-free GIF89a writer using a 256-color RGB332 palette. */
+<dialog id="diagnosticDialog"><div class="dialog-head"><h2>Diagnostic caméra</h2><button data-close="diagnosticDialog" class="icon-button" aria-label="Fermer">×</button></div><p id="diagnosticAdvice" class="muted"></p><pre id="diagnosticReport" style="white-space:pre-wrap;overflow-wrap:anywhere;line-height:1.55;font-size:13px;background:#101114;padding:12px;border-radius:10px"></pre><button id="copyDiagnostic" class="primary">Copier le diagnostic</button><p id="copyStatus" class="muted" role="status"></p></dialog><script src="effects.js?v=0.8.0"></script><script src="subject.js?v=0.8.0"></script><script src="reference.js?v=0.11.0"></script><script>/* A dependency-free GIF89a writer using a 256-color RGB332 palette. */
 (function(root){
   'use strict';
   class GifEncoder {
@@ -536,11 +537,13 @@ $('diagnosticsButton').onclick=openDiagnostics;
 $('copyDiagnostic').onclick=async()=>{try{await navigator.clipboard.writeText($('diagnosticReport').textContent);$('copyStatus').textContent='Diagnostic copié.';}catch{$('copyStatus').textContent='Sélectionnez le texte et copiez-le, ou envoyez une capture d’écran.';}};
 if(!window.isSecureContext||!navigator.mediaDevices?.getUserMedia){$('diagnostic').hidden=false;$('diagnostic').textContent='Ouvrez cette page directement dans Chrome pour accéder à la caméra.';}
 // Reference images stay in memory; only the contour settings are persisted.
-const refPrefs={opacity:50,threshold:35,color:'#d9fb76'};
+const refPrefs={opacity:50,threshold:35,simplify:45,color:'#d9fb76',mode:'ai'};
 try{const stored=JSON.parse(localStorage.getItem('snaptempo-reference-prefs')||'{}');
-for(const k of ['opacity','threshold'])if(Number.isFinite(stored[k]))refPrefs[k]=Math.max(0,Math.min(100,stored[k]));
-if(['#d9fb76','#ffffff','#00e5ff','#000000'].includes(stored.color))refPrefs.color=stored.color;}catch{}
-let reference=null,referenceVisible=true,referenceLoadId=0;
+for(const k of ['opacity','threshold','simplify'])if(Number.isFinite(stored[k]))refPrefs[k]=Math.max(0,Math.min(100,stored[k]));
+if(['#d9fb76','#ffffff','#00e5ff','#000000'].includes(stored.color))refPrefs.color=stored.color;
+if(['ai','local','edges','photo'].includes(stored.mode))refPrefs.mode=stored.mode;}catch{}
+let reference=null,referenceVisible=true,referenceLoadId=0,referenceMode=refPrefs.mode,referenceJob=null,referenceAligning=false,referencePose={x:0,y:0,scale:1,angle:0},referenceFrame=null;
+const referencePointers=new Map();
 function saveReferencePrefs(){try{localStorage.setItem('snaptempo-reference-prefs',JSON.stringify(refPrefs));}catch{}}
 function referenceStatus(message){$('referenceStatus').textContent=message;$('referenceStatus').hidden=!message;}
 function updateReferenceOverlay(){
@@ -550,23 +553,87 @@ function updateReferenceOverlay(){
   toggle.hidden=!active;toggle.classList.toggle('active',referenceVisible);toggle.setAttribute('aria-pressed',String(referenceVisible));toggle.setAttribute('aria-label',referenceVisible?'Masquer la référence':'Afficher la référence');
   $('referenceVisible').checked=referenceVisible;
   canvas.hidden=!active||!referenceVisible;
+  if(canvas.hidden||busy){referenceAligning=false;referencePointers.clear();}
+  $('referenceTools').hidden=canvas.hidden||busy;
+  $('referenceAlign').classList.toggle('active',referenceAligning);
+  $('referenceAlign').setAttribute('aria-pressed',String(referenceAligning));
+  $('referenceAlign').textContent=referenceAligning?'Terminer':'Aligner';
+  view.classList.toggle('reference-aligning',referenceAligning);
   if(canvas.hidden)return;
   const frame=SnapReference.fitRect(view.clientWidth,view.clientHeight,w,h),fit=SnapReference.fitRect(frame.width,frame.height,reference.width,reference.height);
+  referenceFrame=frame;
   const px=v=>Math.round(v*1000)/1000+'px';
-  Object.assign(canvas.style,{left:px(frame.x+fit.x),top:px(frame.y+fit.y),width:px(fit.width),height:px(fit.height),opacity:String(refPrefs.opacity/100)});
+  Object.assign(canvas.style,{left:px(frame.x+fit.x+referencePose.x*frame.width+fit.width*(1-referencePose.scale)/2),top:px(frame.y+fit.y+referencePose.y*frame.height+fit.height*(1-referencePose.scale)/2),width:px(fit.width*referencePose.scale),height:px(fit.height*referencePose.scale),opacity:String(refPrefs.opacity/100),transform:'rotate('+referencePose.angle+'deg)'});
 }
-function renderReferenceContours(){
+function referenceLocalMask(){
+  if(!reference.localMask){
+    const small=SnapSubject.resize(reference.rgba,reference.width,reference.height,192);
+    reference.localMask=SnapSubject.segment(small.data,small.width,small.height,{seeds:SnapSubject.autoSeeds(small.data,small.width,small.height)});
+  }
+  return reference.localMask;
+}
+function renderReferenceContours(message){
   if(!reference)return;
-  const canvas=$('referenceCanvas'),{width,height,edges}=reference;
+  const canvas=$('referenceCanvas'),{width,height}=reference;
   canvas.width=width;canvas.height=height;
-  const result=SnapReference.render(edges,width,height,refPrefs.threshold,refPrefs.color),ctx=canvas.getContext('2d'),pixels=ctx.createImageData(width,height);
-  pixels.data.set(result.data);ctx.putImageData(pixels,0,0);
-  referenceStatus(result.count?'Référence chargée':'Aucun contour détecté : réduisez le seuil.');
+  const ctx=canvas.getContext('2d'),pixels=ctx.createImageData(width,height);
+  let result;
+  if(referenceMode==='photo'){pixels.data.set(reference.rgba);}
+  else if(referenceMode==='edges'){
+    reference.edges??=SnapReference.detect(reference.rgba,width,height);result=SnapReference.render(reference.edges,width,height,refPrefs.threshold,refPrefs.color);
+  }else{
+    const mask=referenceMode==='ai'&&reference.aiMask?reference.aiMask:referenceLocalMask();
+    result=mask?SnapReference.silhouette(mask.data,mask.width,mask.height,width,height,refPrefs.threshold,refPrefs.simplify,refPrefs.color):{data:new Uint8ClampedArray(width*height*4),count:0};
+  }
+  if(result)pixels.data.set(result.data);
+  reference.bounds=null;
+  if(result?.count&&referenceMode!=='edges'){
+    let x0=width,y0=height,x1=0,y1=0;
+    for(let i=0;i<width*height;i++)if(result.data[i*4+3]){const x=i%width,y=Math.floor(i/width);x0=Math.min(x0,x);y0=Math.min(y0,y);x1=Math.max(x1,x);y1=Math.max(y1,y);}
+    reference.bounds={x:(x0+x1+1)/(2*width),y:(y0+y1+1)/(2*height)};
+  }
+  ctx.putImageData(pixels,0,0);
+  $('referenceThresholdRow').hidden=referenceMode==='photo';
+  $('referenceSimplifyRow').hidden=referenceMode==='photo'||referenceMode==='edges';
+  $('referenceColorRow').hidden=referenceMode==='photo';
+  if(message!==undefined)referenceStatus(message);
+  else if(!referenceJob)referenceStatus(result&&!result.count?'Aucune silhouette fiable : ajustez le seuil ou changez de mode.':referenceMode==='ai'&&reference.aiMask?'Silhouette IA prête':'Référence prête');
   updateReferenceOverlay();
+}
+function cancelReferenceAI(){if(referenceJob){clearTimeout(referenceJob.timer);referenceJob.worker.terminate();referenceJob=null;}}
+function selectReferenceMode(mode){
+  cancelReferenceAI();referenceMode=mode;$('referenceMode').value=mode;
+  if(!reference)return;
+  if(mode!=='ai'||reference.aiMask){renderReferenceContours();return;}
+  renderReferenceContours('Silhouette provisoire. Chargement de l’IA…');
+  const source=reference;
+  try{
+    const canvas=document.createElement('canvas');canvas.width=canvas.height=320;const ctx=canvas.getContext('2d',{willReadFrequently:true});ctx.drawImage(source.image,0,0,320,320);
+    const rgba=ctx.getImageData(0,0,320,320).data;
+    const worker=new Worker('reference-ai.js?v=0.11.0'),job={worker,timer:null};referenceJob=job;
+    const fail=()=>{if(referenceJob!==job)return;cancelReferenceAI();referenceMode='local';$('referenceMode').value='local';renderReferenceContours('IA indisponible : silhouette locale. Choisissez IA pour réessayer.');};
+    job.timer=setTimeout(fail,120000);
+    worker.onerror=fail;
+    worker.onmessage=({data})=>{if(referenceJob!==job||reference!==source)return;
+      if(data.status){referenceStatus(data.status);return;}
+      if(data.error){fail();return;}
+      if(!(data.mask instanceof ArrayBuffer)||data.mask.byteLength!==320*320){fail();return;}
+      source.aiMask={width:320,height:320,data:new Uint8Array(data.mask)};cancelReferenceAI();renderReferenceContours();
+    };
+    worker.postMessage({rgba:rgba.buffer},[rgba.buffer]);
+  }catch{cancelReferenceAI();referenceMode='local';$('referenceMode').value='local';renderReferenceContours('IA indisponible : silhouette locale.');}
+}
+function resetReferencePose(centerSubject=false){
+  referencePose={x:0,y:0,scale:1,angle:0};
+  if(centerSubject&&reference?.bounds&&referenceFrame?.width&&referenceFrame?.height){
+    const fit=SnapReference.fitRect(referenceFrame.width,referenceFrame.height,reference.width,reference.height);
+    referencePose.x=(.5-reference.bounds.x)*fit.width/referenceFrame.width;referencePose.y=(.5-reference.bounds.y)*fit.height/referenceFrame.height;
+  }
+  referencePointers.clear();updateReferenceOverlay();
 }
 async function loadReferenceFile(file){
   if(!file)return;
-  const id=++referenceLoadId;referenceStatus('Extraction des contours…');
+  cancelReferenceAI();const id=++referenceLoadId;referenceStatus('Ouverture de la photo…');
   const url=URL.createObjectURL(file);
   try{
     const img=new Image();img.src=url;await img.decode();
@@ -574,13 +641,12 @@ async function loadReferenceFile(file){
     const scale=Math.min(1,1024/Math.max(img.naturalWidth,img.naturalHeight));
     const canvas=document.createElement('canvas');canvas.width=Math.max(1,Math.round(img.naturalWidth*scale));canvas.height=Math.max(1,Math.round(img.naturalHeight*scale));
     const ctx=canvas.getContext('2d',{willReadFrequently:true});ctx.drawImage(img,0,0,canvas.width,canvas.height);
-    const edges=SnapReference.detect(ctx.getImageData(0,0,canvas.width,canvas.height).data,canvas.width,canvas.height);
-    reference={width:canvas.width,height:canvas.height,edges};referenceVisible=true;$('referenceOptions').hidden=false;renderReferenceContours();
+    reference={width:canvas.width,height:canvas.height,rgba:ctx.getImageData(0,0,canvas.width,canvas.height).data,image:canvas};referenceVisible=true;$('referenceOptions').hidden=false;resetReferencePose();selectReferenceMode(refPrefs.mode);
   }catch{if(id===referenceLoadId)referenceStatus('Image non compatible ou illisible.');}
   finally{URL.revokeObjectURL(url);}
 }
 function removeReference(){
-  referenceLoadId++;reference=null;$('referenceOptions').hidden=true;$('referenceCanvas').width=1;$('referenceCanvas').height=1;referenceStatus('');updateReferenceOverlay();
+  cancelReferenceAI();referenceLoadId++;reference=null;$('referenceOptions').hidden=true;$('referenceCanvas').width=1;$('referenceCanvas').height=1;referenceStatus('');resetReferencePose();
 }
 function setReferenceVisible(visible){referenceVisible=visible;updateReferenceOverlay();}
 $('loadReference').onclick=()=>$('referenceFile').click();
@@ -588,15 +654,24 @@ $('referenceFile').onchange=e=>{const file=e.target.files[0];e.target.value='';l
 $('removeReference').onclick=removeReference;
 $('referenceToggle').onclick=()=>setReferenceVisible(!referenceVisible);
 $('referenceVisible').onchange=e=>setReferenceVisible(e.target.checked);
-for(const [id,key] of [['referenceOpacity','opacity'],['referenceThreshold','threshold']]){
+$('referenceMode').value=refPrefs.mode;
+$('referenceMode').onchange=e=>{refPrefs.mode=e.target.value;saveReferencePrefs();selectReferenceMode(refPrefs.mode);};
+for(const [id,key] of [['referenceOpacity','opacity'],['referenceThreshold','threshold'],['referenceSimplify','simplify']]){
   $(id).value=refPrefs[key];$(id+'Value').textContent=refPrefs[key]+' %';
   $(id).oninput=e=>{refPrefs[key]=Number(e.target.value);$(id+'Value').textContent=refPrefs[key]+' %';if(key==='opacity')updateReferenceOverlay();};
-  $(id).onchange=e=>{refPrefs[key]=Number(e.target.value);$(id+'Value').textContent=refPrefs[key]+' %';saveReferencePrefs();if(key==='threshold')renderReferenceContours();else updateReferenceOverlay();};
+  $(id).onchange=e=>{refPrefs[key]=Number(e.target.value);$(id+'Value').textContent=refPrefs[key]+' %';saveReferencePrefs();if(key==='opacity')updateReferenceOverlay();else renderReferenceContours();};
 }
 $('referenceColor').value=refPrefs.color;
 $('referenceColor').onchange=e=>{refPrefs.color=e.target.value;saveReferencePrefs();renderReferenceContours();};
-window.addEventListener('resize',updateReferenceOverlay);video.addEventListener('resize',updateReferenceOverlay);
-if(typeof ResizeObserver!=='undefined')new ResizeObserver(updateReferenceOverlay).observe($('cameraView'));
+$('referenceAlign').onclick=()=>{referenceAligning=!referenceAligning;referencePointers.clear();updateReferenceOverlay();};
+$('referenceReset').onclick=()=>resetReferencePose(true);
+const refView=$('cameraView');
+function refPoint(e){const r=refView.getBoundingClientRect();return {x:e.clientX-r.left,y:e.clientY-r.top};}
+refView.addEventListener('pointerdown',e=>{if(!referenceAligning||busy||e.target.closest('button,input,select,a')||referencePointers.size>=2)return;e.preventDefault();refView.setPointerCapture(e.pointerId);referencePointers.set(e.pointerId,refPoint(e));});
+refView.addEventListener('pointermove',e=>{if(!referencePointers.has(e.pointerId)||!referenceFrame)return;e.preventDefault();const previous=[...referencePointers.values()];referencePointers.set(e.pointerId,refPoint(e));referencePose=SnapReference.gesture(referencePose,referenceFrame,previous,[...referencePointers.values()]);updateReferenceOverlay();});
+for(const event of ['pointerup','pointercancel','lostpointercapture'])refView.addEventListener(event,e=>referencePointers.delete(e.pointerId));
+window.addEventListener('resize',()=>{referencePointers.clear();updateReferenceOverlay();});video.addEventListener('resize',updateReferenceOverlay);
+if(typeof ResizeObserver!=='undefined')new ResizeObserver(updateReferenceOverlay).observe(refView);
 refresh();renderGallery();
 
 </script></body></html>
