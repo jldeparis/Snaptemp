@@ -1,6 +1,6 @@
 /* Local geometric registration. Camera data stays in worker memory. */
 'use strict';
-importScripts('alignment.js?v=0.27.0','perspective.js?v=0.27.0');
+importScripts('alignment.js?v=0.27.1','perspective.js?v=0.27.1');
 let prior=null,lastGlobal=-Infinity;
 self.onmessage=({data})=>{
   const started=performance.now(),{id,kind}=data;
@@ -22,5 +22,5 @@ self.onmessage=({data})=>{
       const disk=pose&&SnapPerspective.disk(pose),quality=pose&&SnapPerspective.verify(target.evidence,rgba,pose);
       self.postMessage({id,kind,geometry:disk&&quality?.reliable?{...disk,quality}:null,ms:performance.now()-started});
     }
-  }catch{self.postMessage({id,kind,error:true});}
+  }catch(e){self.postMessage({id,kind,error:String(e?.message||e)});}
 };

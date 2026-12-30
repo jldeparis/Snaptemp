@@ -1,4 +1,4 @@
-# SnapTempo 0.27.0
+# SnapTempo 0.27.1
 
 Application de capture mobile en HTML et JavaScript : photos, selfies, GIF animés, retardateur, galerie d'effets après capture et retouche non destructive. Interface adaptative portrait/paysage. Traitements effectués sur l'appareil, sans transmission des captures au serveur.
 
@@ -212,3 +212,7 @@ La recherche sur les contours et la vérification projective sont exécutées da
 Pour les silhouettes, la distance de Chamfer orientée utilise un résidu quadratique borné et une pondération régionale favorisant les segments cohérents et allongés. La couverture bidirectionnelle reste obligatoire. Le score affiché est une mesure de proximité robuste, distincte du score strict utilisé pour l'Auto. Après une reconnaissance globale, le suivi explore un voisinage de la transformation précédente, avec retour à la recherche globale au plus tard au bout de 1,2 s ou à la perte de support. Le mode Auto demande uniquement des recherches globales pour le recalage de contours et n'utilise jamais une observation ancienne ou prélevée avant son armement. La perspective vérifiée reste nécessaire lorsque le repère de pose est activé. Le repère affine reste provisoire ; ses paramètres ne sont pas une pose métrique 6D.
 
 Les flèches varient de taille selon l'écart de position. Le diagnostic caméra présente les dernières durées de calcul, l'âge des observations et les fréquences de résultats réellement mesurées. Aucun flux n'est transmis à un serveur. Le worker est inclus dans le cache PWA. La fluidité de l'IA et la cadence cible de 5 à 10 estimations/s restent à qualifier sur le téléphone réel.
+
+## Correction 0.27.1
+
+Le diagnostic du cadrage est accessible directement dans les réglages pendant l'utilisation de la caméra. Il conserve les derniers états, erreurs, nombres de demandes et réponses, ainsi que les temps de traitement. Les workers de recalage par contours et de perspective sont indépendants : une erreur de perspective ne doit plus interrompre le Search. Le dernier recalage du contexte courant reste indicatif pendant une extraction lente, avec interdiction de déclencher automatiquement sur une observation périmée. L'attente des contours est distinguée de l'attente d'un recalage. La cause exacte du blocage sur téléphone reste à confirmer.

@@ -13,7 +13,7 @@ function scene(dx=0,dy=0){
 const messages=[];let clock=0,offset=performance.now();
 const context=vm.createContext({performance:{now:()=>clock+performance.now()-offset},Uint8Array,Uint16Array,Uint8ClampedArray,Float32Array,postMessage:d=>messages.push(d)});
 context.self=context;
-context.importScripts=(...names)=>{assert.deepEqual(names,['alignment.js?v=0.27.0','perspective.js?v=0.27.0']);context.SnapAlignment=A;context.SnapPerspective=require('../perspective.js');};
+context.importScripts=(...names)=>{assert.deepEqual(names,['alignment.js?v=0.27.1','perspective.js?v=0.27.1']);context.SnapAlignment=A;context.SnapPerspective=require('../perspective.js');};
 vm.runInContext(fs.readFileSync(path.join(__dirname,'../alignment-worker.js'),'utf8'),context);
 const points=A.sample(scene(),w,h);
 function job(id,map,forceGlobal=false){
