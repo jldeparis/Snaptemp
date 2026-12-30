@@ -1,11 +1,28 @@
-/* Low-resolution contour matching for local, advisory camera framing. */
+/* Multiresolution directional geometric search for local camera framing. */
 (function(root){
   'use strict';
+  const BINS=8,UNKNOWN=255;
+  // Undirected tangent orientation from the local covariance of contour pixels.
+  // Junctions and isotropic neighborhoods are deliberately left unclassified.
+  function orientations(map,w,h){
+    const out=new Uint8Array(w*h);out.fill(UNKNOWN);
+    for(let i=0;i<map.length;i++)if(map[i]){
+      const x=i%w,y=Math.floor(i/w);let n=0,sx=0,sy=0,xx=0,yy=0,xy=0;
+      for(let v=Math.max(0,y-3);v<=Math.min(h-1,y+3);v++)for(let u=Math.max(0,x-3);u<=Math.min(w-1,x+3);u++)if(map[v*w+u]){
+        const a=u-x,b=v-y;n++;sx+=a;sy+=b;xx+=a*a;yy+=b*b;xy+=a*b;
+      }
+      if(n<3)continue;
+      xx-=sx*sx/n;yy-=sy*sy/n;xy-=sx*sy/n;
+      if(Math.hypot(xx-yy,2*xy)<.45*(xx+yy)||xx+yy<1)continue;
+      out[i]=(Math.round(.5*Math.atan2(2*xy,xx-yy)*BINS/Math.PI)+BINS)%BINS;
+    }
+    return out;
+  }
   function sample(binary,w,h,limit=360){
-    const size=Math.max(4,Math.round(Math.max(w,h)/16)),cells=new Map();
+    const size=Math.max(4,Math.round(Math.max(w,h)/16)),cells=new Map(),angles=orientations(binary,w,h);
     for(let i=0;i<binary.length;i++)if(binary[i]){
       const x=i%w,y=Math.floor(i/w),key=Math.floor(x/size)+','+Math.floor(y/size);
-      if(!cells.has(key))cells.set(key,[]);cells.get(key).push({x,y});
+      if(!cells.has(key))cells.set(key,[]);cells.get(key).push({x,y,orientation:angles[i]});
     }
     const groups=[...cells.values()],points=[];
     // Round-robin spatial allocation keeps isolated, informative regions represented.
@@ -38,48 +55,102 @@
     }
     return d;
   }
+  // Construct directed distance fields at each resolution. Orientation mismatch
+  // is a cost, not a feature count; angles are axial (modulo 180 degrees).
+  function searchLevel(map,angles,w,h,factor,tolerance){
+    const width=Math.ceil(w/factor),height=Math.ceil(h/factor),n=width*height;
+    const all=new Uint8Array(n),bins=Array.from({length:BINS},()=>new Uint8Array(n));
+    for(let i=0;i<map.length;i++)if(map[i]){
+      const j=Math.floor(Math.floor(i/w)/factor)*width+Math.floor((i%w)/factor);
+      all[j]=1;if(angles[i]<BINS)bins[angles[i]][j]=1;
+    }
+    const distance=distanceField(all,width,height),raw=bins.map(b=>distanceField(b,width,height));
+    const radius=tolerance*3*(factor===1?1:1.55),fields=Array.from({length:BINS},()=>new Float32Array(n));
+    for(let k=0;k<BINS;k++)for(let i=0;i<n;i++){
+      let d=30000;
+      for(let j=0;j<BINS;j++){
+        const delta=Math.min(Math.abs(k-j),BINS-Math.abs(k-j));
+        d=Math.min(d,raw[j][i]*factor+radius*.32*delta);
+      }
+      fields[k][i]=Math.max(0,1-d/radius);
+    }
+    const spatial=Float32Array.from(distance,d=>Math.max(0,1-d*factor/radius));
+    return {width,height,factor,spatial,fields};
+  }
   function match(points,map,w,h){
     if(w<16||h<16||!points||points.length<12||map.length!==w*h)return {reliable:false,reason:'reference'};
     if(!map.some(Boolean))return {reliable:false,reason:'scene',detail:'weak'};
-    const unique=[...new Map(points.filter(p=>Number.isFinite(p.x)&&Number.isFinite(p.y)&&p.x>=0&&p.x<w&&p.y>=0&&p.y<h).map(p=>[Math.round(p.y)*w+Math.round(p.x),{x:Math.round(p.x),y:Math.round(p.y)}])).values()];
+    const unique=[...new Map(points.filter(p=>Number.isFinite(p.x)&&Number.isFinite(p.y)&&p.x>=0&&p.x<w&&p.y>=0&&p.y<h).map(p=>[Math.round(p.y)*w+Math.round(p.x),{x:Math.min(w-1,Math.round(p.x)),y:Math.min(h-1,Math.round(p.y)),orientation:p.orientation}])).values()];
     if(unique.length<12)return {reliable:false,reason:'reference'};
     const size=Math.max(4,Math.round(Math.max(w,h)/16)),cells=new Map();
-    for(const p of unique){const key=Math.floor(p.x/size)+','+Math.floor(p.y/size);if(!cells.has(key))cells.set(key,[]);cells.get(key).push(p);}
+    const referenceMap=new Uint8Array(w*h);for(const p of unique)referenceMap[p.y*w+p.x]=1;
+    const referenceAngles=orientations(referenceMap,w,h);
+    for(const p of unique){
+      if(!Number.isInteger(p.orientation)||p.orientation<0||p.orientation>=BINS&&p.orientation!==UNKNOWN)p.orientation=referenceAngles[p.y*w+p.x];
+      const key=Math.floor(p.x/size)+','+Math.floor(p.y/size);if(!cells.has(key))cells.set(key,[]);cells.get(key).push(p);
+    }
     if(cells.size<4)return {reliable:false,reason:'reference'};
     const groups=[...cells.values()],weighted=groups.flatMap(g=>g.map(p=>({...p,weight:1/(groups.length*g.length)})));
     const cx=weighted.reduce((s,p)=>s+p.x*p.weight,0),cy=weighted.reduce((s,p)=>s+p.y*p.weight,0);
-    const d=distanceField(map,w,h),long=Math.max(w,h),tolerance=Math.max(2.5,long*.022),radius=tolerance*3;
-    // Reject a saturated distance field: no distinguishable spatial structure.
-    if(!d.some(v=>v>radius*1.5))return {reliable:false,reason:'scene',detail:'dense'};
-    function evaluate(dx,dy,scale){
-      let sum=0;
-      for(const p of weighted){
-        const x=Math.round(cx+(p.x-cx)*scale+dx),y=Math.round(cy+(p.y-cy)*scale+dy);
-        if(x<0||x>=w||y<0||y>=h)continue;
-        sum+=p.weight*Math.max(0,1-d[y*w+x]/radius);
-      }
-      return {dx,dy,scale,score:Math.min(1,sum)};
+    const long=Math.max(w,h),tolerance=Math.max(2.5,long*.022),radius=tolerance*3;
+    if(!distanceField(map,w,h).some(v=>v>radius*1.5))return {reliable:false,reason:'scene',detail:'dense'};
+    const angles=orientations(map,w,h),fine=searchLevel(map,angles,w,h,1,tolerance),coarse=searchLevel(map,angles,w,h,2,tolerance);
+    function offsets(level,scale,angle){
+      const theta=angle*Math.PI/180,c=Math.cos(theta)*scale,s=Math.sin(theta)*scale;
+      const shift=angle*BINS/180;
+      return weighted.map(p=>{
+        const bin=p.orientation===UNKNOWN?UNKNOWN:(Math.round(p.orientation+shift)+BINS)%BINS;
+        return {x:(cx+(p.x-cx)*c-(p.y-cy)*s)/level.factor,y:(cy+(p.x-cx)*s+(p.y-cy)*c)/level.factor,weight:p.weight,field:bin===UNKNOWN?level.spatial:level.fields[bin]};
+      });
     }
-    const current=evaluate(0,0,1),step=Math.max(3,Math.round(long*.04)),rx=Math.max(step,Math.round(w*.23)),ry=Math.max(step,Math.round(h*.23));
-    const coarse=[];let best=current;
-    for(const scale of [.72,.82,.92,1,1.1,1.2,1.3]){
-      for(let y=-Math.floor(ry/step)*step;y<=ry;y+=step)for(let x=-Math.floor(rx/step)*step;x<=rx;x+=step){
-        const candidate=evaluate(x,y,scale);coarse.push(candidate);if(candidate.score>best.score)best=candidate;
+    function evaluate(level,offset,dx,dy,scale,angle){
+      let sum=0;const ox=dx/level.factor,oy=dy/level.factor,ww=level.width,hh=level.height;
+      for(const p of offset){
+        const x=level.factor===1?Math.round(p.x+ox):Math.floor(p.x+ox),y=level.factor===1?Math.round(p.y+oy):Math.floor(p.y+oy);
+        if(x<0||x>=ww||y<0||y>=hh)continue;
+        const i=y*ww+x;sum+=p.weight*(.6*level.spatial[i]+.4*p.field[i]);
       }
+      return {dx,dy,scale,angle,score:Math.min(1,sum)};
     }
-    const seed=best,half=Math.max(1,Math.floor(step/2));
-    for(const scale of [seed.scale-.08,seed.scale-.04,seed.scale,seed.scale+.04,seed.scale+.08]){
-      if(scale<.65||scale>1.38)continue;
-      for(let y=-step;y<=step;y+=half)for(let x=-step;x<=step;x+=half){
-        const dx=seed.dx+x,dy=seed.dy+y;if(Math.abs(dx)>rx||Math.abs(dy)>ry)continue;
-        const candidate=evaluate(dx,dy,scale);if(candidate.score>best.score)best=candidate;
+    const current=evaluate(fine,offsets(fine,1,0),0,0,1,0),step=Math.max(4,Math.round(long*.04)),rx=Math.max(step,Math.round(w*.23)),ry=Math.max(step,Math.round(h*.23));
+    const candidates=[];
+    for(const scale of [.72,.82,.92,1,1.1,1.2,1.3])for(const angle of [-30,-15,0,15,30]){
+      const offset=offsets(coarse,scale,angle);
+      for(let y=-Math.floor(ry/step)*step;y<=ry;y+=step)for(let x=-Math.floor(rx/step)*step;x<=rx;x+=step)candidates.push(evaluate(coarse,offset,x,y,scale,angle));
+    }
+    candidates.sort((a,b)=>b.score-a.score);
+    // Keep distinct hypotheses, including identity, to avoid a single local optimum.
+    const seeds=[{dx:0,dy:0,scale:1,angle:0}];
+    for(const c of candidates){
+      if(seeds.every(s=>Math.hypot(c.dx-s.dx,c.dy-s.dy)>step*1.5||Math.abs(c.scale-s.scale)>=.16||Math.abs(c.angle-s.angle)>=20))seeds.push(c);
+      if(seeds.length>=12)break;
+    }
+    const refined=[current];let best=current;
+    const visited=new Set(),half=Math.max(1,Math.floor(step/2));
+    function refine(seed,spatialStep,extent,scales,rotations){
+      let local=null;
+      for(const ds of scales)for(const da of rotations){
+        const scale=Math.round((seed.scale+ds)*1000)/1000,angle=seed.angle+da;
+        if(scale<.65||scale>1.38||Math.abs(angle)>36)continue;
+        const offset=offsets(fine,scale,angle);
+        for(let y=-extent;y<=extent;y+=spatialStep)for(let x=-extent;x<=extent;x+=spatialStep){
+          const dx=seed.dx+x,dy=seed.dy+y;if(Math.abs(dx)>rx||Math.abs(dy)>ry)continue;
+          const key=[dx,dy,scale,angle].join(':');if(visited.has(key))continue;visited.add(key);
+          const c=evaluate(fine,offset,dx,dy,scale,angle);
+          refined.push(c);if(!local||c.score>local.score)local=c;if(c.score>best.score)best=c;
+        }
       }
+      return local;
+    }
+    for(const seed of seeds){
+      const local=refine(seed,half,half,[-.04,0,.04],[-7.5,0,7.5]);
+      if(local)refine(local,1,1,[-.02,0,.02],[-3.75,0,3.75]);
     }
     const separation=Math.max(5,long*.065);
-    const rival=coarse.filter(c=>Math.hypot(c.dx-best.dx,c.dy-best.dy)>separation||Math.abs(c.scale-best.scale)>=.17).reduce((max,c)=>Math.max(max,c.score),0);
+    const rival=refined.filter(c=>Math.hypot(c.dx-best.dx,c.dy-best.dy)>separation||Math.abs(c.scale-best.scale)>=.17||Math.abs(c.angle-best.angle)>=24).reduce((max,c)=>Math.max(max,c.score),0);
     const margin=best.score-rival;
     const reliable=best.score>=.56&&margin>=(best.score>=.86?.035:.065);
-    return {reliable,reason:reliable?'ok':'ambiguous',score:Math.round(current.score*100),best:Math.round(best.score*100),margin,dx:best.dx,dy:best.dy,scale:best.scale,width:w,height:h};
+    return {method:'directional',reliable,reason:reliable?'ok':'ambiguous',score:Math.round(current.score*100),best:Math.round(best.score*100),margin,dx:best.dx,dy:best.dy,scale:best.scale,angle:best.angle,width:w,height:h};
   }
   function hint(result){
     if(!result.reliable)return result.reason==='reference'?'Référence peu contrastée':result.reason==='scene'?'Contours de la scène insuffisants':'Repère ambigu — ajustez le cadrage';
@@ -90,6 +161,7 @@
     }
     if(scale<.90)return 'Rapprochez-vous du sujet';
     if(scale>1.1)return 'Éloignez-vous du sujet';
+    if(Math.abs(result.angle||0)>4)return result.angle>0?'Tournez le téléphone vers la droite':'Tournez le téléphone vers la gauche';
     return score>=75?'Cadrage proche':'Ajustez légèrement le cadrage';
   }
   // The displacement is the subject's position relative to the reference.
@@ -111,16 +183,18 @@
     }
     if(scale<.92)return {kind:'distance',glyph:'← →',label:'Rapprochez le téléphone'};
     if(scale>1.08)return {kind:'distance',glyph:'→ ←',label:'Éloignez le téléphone'};
+    if(Math.abs(result.angle||0)>4)return {kind:'direction',glyph:result.angle>0?'↻':'↺',label:result.angle>0?'Tournez le téléphone vers la droite':'Tournez le téléphone vers la gauche'};
     if(score>=75)return {kind:'close',glyph:'◎',label:'Cadrage proche'};
     return {kind:'unknown',glyph:'',label:'Contours différents de la référence'};
   }
   // Coordinates use the actual displayed camera frame and the measured image offset.
   function evidenceReady(result){return result?.method==='perspective'?Number.isFinite(result.confidence)&&result.confidence>=.72:Number.isFinite(result?.margin)&&result.margin>=.065;}
+  function rollReady(result){return result?.method!=='directional'||Number.isFinite(result.angle)&&Math.abs(result.angle)<=4;}
   function marker(result){
     if(!result?.reliable||![result.dx,result.dy,result.width,result.height,result.scale,result.score].every(Number.isFinite)||result.width<=0||result.height<=0)return null;
     const clamp=v=>Math.max(4,Math.min(96,v));
     const dx=result.dx/result.width,dy=result.dy/result.height;
-    return {x:clamp(50+100*dx),y:clamp(50+100*dy),ready:Math.abs(dx)<=.03&&Math.abs(dy)<=.03&&Math.abs(result.scale-1)<=.08&&result.score>=82&&evidenceReady(result)};
+    return {x:clamp(50+100*dx),y:clamp(50+100*dy),ready:Math.abs(dx)<=.03&&Math.abs(dy)<=.03&&Math.abs(result.scale-1)<=.08&&result.score>=82&&rollReady(result)&&evidenceReady(result)};
   }
   // Conservative, one-shot gate based on fresh observations and scene stability.
   function sceneSignature(rgba,w,h){
@@ -145,7 +219,7 @@
       if(now>=this.deadline){this.done=true;return {state:'expired',progress:0};}
       const fresh=Number.isFinite(frame)&&(this.lastFrame===null||frame>this.lastFrame);
       this.lastFrame=Number.isFinite(frame)?frame:null;
-      const good=fresh&&result?.reliable&&result.score>=82&&evidenceReady(result)&&Math.abs(result.dx)/result.width<=.03&&Math.abs(result.dy)/result.height<=.03&&Math.abs(result.scale-1)<=.08&&scene?.length===256;
+      const good=fresh&&result?.reliable&&result.score>=82&&rollReady(result)&&evidenceReady(result)&&Math.abs(result.dx)/result.width<=.03&&Math.abs(result.dy)/result.height<=.03&&Math.abs(result.scale-1)<=.08&&scene?.length===256;
       if(!good){this.reset();return {state:'waiting',progress:0};}
       if(this.since===null||now<=this.lastAt||now-this.lastAt>1000||!stableScene(this.firstScene,scene)||!stableScene(this.previousScene,scene)){
         this.reset();this.since=now;this.firstScene=scene.slice();
@@ -156,5 +230,5 @@
       return {state:'holding',progress};
     }
   }
-  const api={sample,alphaMap,edgeMap,distanceField,match,hint,guide,marker,sceneSignature,stableScene,AutoGate};root.SnapAlignment=api;if(typeof module!=='undefined')module.exports=api;
+  const api={sample,alphaMap,edgeMap,distanceField,match,hint,guide,marker,sceneSignature,stableScene,AutoGate,orientations};root.SnapAlignment=api;if(typeof module!=='undefined')module.exports=api;
 })(globalThis);

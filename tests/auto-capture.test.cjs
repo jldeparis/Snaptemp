@@ -9,7 +9,7 @@ let g=gate();
 for(const t of [0,500,1000])assert.equal(observe(g,t).state,'holding');
 assert.equal(observe(g,1500).state,'fire');
 assert.equal(observe(g,2000).state,'spent');
-for(const result of [{...match,score:81},{...match,reliable:false},{...match,margin:.03},{...match,dx:8},{...match,scale:1.15}]){
+for(const result of [{...match,score:81},{...match,reliable:false},{...match,margin:.03},{...match,dx:8},{...match,scale:1.15},{...match,method:'directional',angle:7.5},{...match,method:'directional',angle:NaN}]){
   g=gate();for(let t=0;t<=2500;t+=500)assert.equal(observe(g,t,{result}).state,'waiting');
 }
 g=gate();observe(g,0);observe(g,500);assert.equal(observe(g,1000,{scene:moving}).progress,0);assert.equal(observe(g,1500).progress,0);

@@ -67,7 +67,7 @@ c.renderAlignmentMarker(right,{x:10,y:30,width:300,height:200});assert.equal($('
 c.renderAlignmentMarker(perfect,{x:20,y:10,width:100,height:200});assert.equal($('alignmentMarker').dataset.ready,'true');assert.equal($('alignmentMovingDot').style.left,'50%');assert.equal($('alignmentMovingDot').style.top,'50%');
 const geometry={marker:{x:58,y:44},outline:[{x:1,y:0},{x:0,y:1},{x:-.5,y:0},{x:0,y:-1}],north:{x:0,y:-1},ready:false};
 c.prefs.poseGuide=true;c.renderAlignmentMarker(perfect,{x:10,y:30,width:300,height:200},geometry);assert.equal($('alignmentMovingDot').style.left,'58%');assert.equal($('alignmentMarker').dataset.ready,'false');assert.match($('alignmentDiskPath').d,/L-7.50 0.00/);assert.notEqual($('alignmentDiskNorth').d,'');
-c.renderAlignmentMarker(perfect,{x:0,y:0,width:300,height:400});assert.equal($('alignmentMarker').dataset.ready,'false');assert.equal($('alignmentDiskNorth').d,'');
+c.renderAlignmentMarker(perfect,{x:0,y:0,width:300,height:400});assert.equal($('alignmentMarker').dataset.ready,'false');assert.notEqual($('alignmentDiskNorth').d,'');
 c.prefs.poseGuide=false;
 c.renderAlignmentMarker({reliable:false},{x:0,y:0,width:300,height:400});assert.equal($('alignmentMarker').hidden,true);
 c.renderAlignmentMarker(right,{x:0,y:0,width:300,height:400});c.refreshAlignmentGuide();assert.equal(c.alignmentTimer,1);
