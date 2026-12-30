@@ -1,16 +1,16 @@
 /* U2-Net inference in a dedicated worker. No image is transmitted. */
 'use strict';
-const CDN='https://cdn.jsdelivr.net/npm/onnxruntime-web@1.17.3/dist/';
-const MODEL='https://huggingface.co/edgetools/u2netp/resolve/25dee37ab19c5b6ad64ba6578eba63f1ae07720c/u2netp.onnx';
+const LOCAL=new URL('vendor/ai/',self.location.href).href;
+const MODEL=LOCAL+'u2netp.onnx';
 const SHA='309c8469258dda742793dce0ebea8e6dd393174f89934733ecc8b14c76f4ddd8';
 self.onmessage=async({data})=>{
   try{
     const rgba=new Uint8ClampedArray(data.rgba),n=320*320;
     if(rgba.length!==4*n)throw new Error('Invalid input');
-    self.postMessage({status:'Téléchargement du moteur et du modèle IA…'});
-    importScripts(CDN+'ort.min.js');
-    ort.env.wasm.wasmPaths=CDN;ort.env.wasm.numThreads=1;ort.env.wasm.proxy=false;
-    const response=await fetch(MODEL,{credentials:'omit'});
+    self.postMessage({status:'Chargement du moteur IA local…'});
+    importScripts(LOCAL+'ort.min.js');
+    ort.env.wasm.wasmPaths=LOCAL;ort.env.wasm.numThreads=1;ort.env.wasm.proxy=false;
+    const response=await fetch(MODEL,{credentials:'same-origin'});
     if(!response.ok)throw new Error('Model unavailable');
     const bytes=await response.arrayBuffer();
     const hash=Array.from(new Uint8Array(await crypto.subtle.digest('SHA-256',bytes)),b=>b.toString(16).padStart(2,'0')).join('');

@@ -10,8 +10,8 @@
     install.hidden=standalone()||installed;
     if(!('serviceWorker' in navigator)||!window.isSecureContext){status.textContent='Installation hors connexion indisponible dans ce contexte.';return;}
     if(registration?.waiting&&navigator.serviceWorker.controller){status.textContent='Mise à jour prête. Enregistrez vos photos puis fermez toutes les fenêtres de SnapTempo pour l’appliquer.';return;}
-    if(cacheReport?.ready){status.textContent=(standalone()?'Application installée. ':'')+'Prêt hors connexion (fonctions principales) · '+cacheReport.version;return;}
-    status.textContent=checking?'Préparation du hors connexion…':'Cache hors connexion non confirmé. Ouvrez SnapTempo avec Internet.';
+    if(cacheReport?.ready){status.textContent=(standalone()?'Application installée. ':'')+'Prêt hors connexion (IA incluse) · '+cacheReport.version;return;}
+    status.textContent=checking?'Préparation du hors connexion et de l’IA…':'Cache hors connexion non confirmé. Ouvrez SnapTempo avec Internet.';
   }
   async function checkCache(){
     const controller=navigator.serviceWorker.controller;
