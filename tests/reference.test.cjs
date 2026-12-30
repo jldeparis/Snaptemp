@@ -18,6 +18,10 @@ const cyan=R.render(edges,w,h,35,'#00e5ff');const idx=cyan.data.findIndex((v,i)=
 assert.deepEqual(R.fitRect(400,800,400,300),{x:0,y:250,width:400,height:300});
 assert.deepEqual(R.fitRect(800,400,300,400),{x:250,y:0,width:300,height:400});
 const block=html.slice(html.indexOf('// Reference images stay in memory'),html.lastIndexOf('refresh();renderGallery();'));
+const legacy=vm.createContext({localStorage:{getItem:()=>JSON.stringify({mode:'photo',opacity:60})}});
+vm.runInContext(block.slice(0,block.indexOf('let referencePreviewMode='))+'globalThis.migrated={...refPrefs};',legacy);
+assert.equal(legacy.migrated.mode,'edges');assert.equal(legacy.migrated.opacity,60);
+assert.ok(!html.includes('<option value="photo">Photo entière</option>'));
 const nodes=new Map(),storage=new Map();let revoked=0,drew=null,lastWorker,timerId=0;const timers=new Map(),painted=new Map();
 class Worker{constructor(url){assert.match(url,/reference-ai\.js/);lastWorker=this;}postMessage(data){assert.equal(data.rgba.byteLength,320*320*4);}terminate(){this.terminated=true;}}
 const mask=new Uint8Array(320*320);
@@ -68,7 +72,16 @@ vm.runInContext(block,ctx);
   assert.equal($('referenceStatus').textContent,'Silhouette IA prête');
   $('referenceReset').onclick();assert.ok(parseFloat($('referenceCanvas').style.left)>0);
   vm.runInContext('resetReferencePose()',ctx);
-  $('referenceMode').onchange({target:{value:'photo'}});assert.deepEqual(drew.data,rgba);
+  // Legacy whole-photo preferences must never paint the original in the finder.
+  $('referenceMode').onchange({target:{value:'photo'}});assert.equal($('referenceMode').value,'edges');
+  assert.equal(JSON.parse(storage.get('snaptempo-reference-prefs')).mode,'edges');
+  assert.deepEqual(painted.get('referenceCanvas'),R.render(R.detect(rgba,w,h),w,h,50).data);
+  assert.equal(painted.get('referenceCanvas')[3],0);
+  assert.notDeepEqual(painted.get('referenceCanvas'),rgba);
+  vm.runInContext("referenceMode='photo';renderReferenceContours()",ctx);
+  assert.equal(painted.get('referenceCanvas')[3],0);
+  assert.notDeepEqual(painted.get('referenceCanvas'),rgba);
+
   $('referenceMode').onchange({target:{value:'ai'}});assert.equal($('referenceStatus').textContent,'Silhouette IA prête');
   await vm.runInContext('loadReferenceFile({})',ctx);const failing=lastWorker;failing.onerror();assert.equal(failing.terminated,true);assert.equal($('referenceMode').value,'local');assert.match($('referenceStatus').textContent,/IA indisponible/);
   $('referenceMode').onchange({target:{value:'ai'}});const stale=lastWorker; $('referenceMode').onchange({target:{value:'local'}});assert.equal(stale.terminated,true);stale.onmessage({data:{mask:mask.buffer}});assert.equal($('referenceMode').value,'local');
