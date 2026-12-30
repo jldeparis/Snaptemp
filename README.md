@@ -1,4 +1,4 @@
-# SnapTempo 0.27.1
+# SnapTempo 0.27.2
 
 Application de capture mobile en HTML et JavaScript : photos, selfies, GIF animés, retardateur, galerie d'effets après capture et retouche non destructive. Interface adaptative portrait/paysage. Traitements effectués sur l'appareil, sans transmission des captures au serveur.
 
@@ -216,3 +216,9 @@ Les flèches varient de taille selon l'écart de position. Le diagnostic caméra
 ## Correction 0.27.1
 
 Le diagnostic du cadrage est accessible directement dans les réglages pendant l'utilisation de la caméra. Il conserve les derniers états, erreurs, nombres de demandes et réponses, ainsi que les temps de traitement. Les workers de recalage par contours et de perspective sont indépendants : une erreur de perspective ne doit plus interrompre le Search. Le dernier recalage du contexte courant reste indicatif pendant une extraction lente, avec interdiction de déclencher automatiquement sur une observation périmée. L'attente des contours est distinguée de l'attente d'un recalage. La cause exacte du blocage sur téléphone reste à confirmer.
+
+## Correction 0.27.2
+
+Le diagnostic sur Pixel (0.27.1) montre une erreur de clonage au départ du worker de perspective : le cache de référence contenait la source DOM. Le message envoyé est désormais limité aux descripteurs numériques et aux échantillons de vérification. Un test de régression applique le clonage structuré réel à ce message et vérifie que la source DOM et les métadonnées du cache ne sont pas transmises.
+
+Mesures sur le téléphone avant correction : Search global 161 ms, extraction IA 1383 ms, âge du résultat 1637 ms, cadence 0,7 Hz, score strict 57 %. La cadence est donc principalement limitée par la segmentation IA. Le seuil de fraîcheur et les conditions du déclenchement automatique sont inchangés. Pour comparer la latence sans IA, sélectionner le mode « Silhouette locale » dans les réglages de la référence. La réussite de la perspective sur cette scène réelle reste à vérifier.

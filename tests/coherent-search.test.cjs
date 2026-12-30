@@ -32,7 +32,7 @@ const html=fs.readFileSync(require('node:path').join(__dirname,'../index.html'),
 assert.match(html,/<dialog id="settings">[^]*?<button id="openAlignmentDiagnostics"[^>]*>Diagnostic du cadrage<\/button>[^]*?<\/dialog>/);
 const workers=[];
 class Worker{
-  constructor(url){assert.match(url,/alignment-worker\.js\?v=0\.27\.1/);workers.push(this);}
+  constructor(url){assert.match(url,/alignment-worker\.js\?v=0\.27\.2/);workers.push(this);}
   postMessage(data){assert.equal(data.map,ref);assert.equal(data.points,p);assert.equal(data.shape,true);this.request=data;this.calls=(this.calls||0)+1;}
   terminate(){this.dead=true;}
   respond(){this.onmessage({data:{id:this.request.id,kind:'shape',result:perfect,ms:25,mode:'global'}});}
