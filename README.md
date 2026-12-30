@@ -126,3 +126,11 @@ La galerie dispose de miniatures agrandies, d'un compteur et de trois filtres : 
 Le bouton Original/Retouche affiche alternativement le fichier original et la dernière version calculée, sans modifier les pixels ni la configuration d'effet. Les commandes d'export sont désactivées pendant la consultation de l'original pour éviter toute confusion ; la sélection d'un nouvel effet revient au rendu retouché. Une suppression demande confirmation et ne supprime pas les fichiers déjà exportés.
 
 Les effets et animations non neutres peuvent être ajoutés ou retirés des favoris. Les catégories Favoris effets et (pour les GIF) Favoris animations offrent un accès rapide à ces sélections. Seuls leurs identifiants sont enregistrés dans le stockage local du navigateur ; les médias restent dans la mémoire de session comme auparavant. Les photos à conserver doivent être exportées. Le modèle IA et la politique de confidentialité de la version 0.17.0 restent inchangés.
+
+## Nouveauté 0.19.0 — Assistance au cadrage
+
+Après chargement d'une référence, utilisez **Aide** dans les commandes de superposition. Un indicateur donne une correspondance estimée de 0 à 100 % et une indication de repositionnement (gauche, droite, haut, bas, rapprochement ou éloignement). Le rapport est calculé environ toutes les 500 ms à partir des contours, sur une image dont le côté long est limité à 144 pixels. La référence est projetée avec son placement, son échelle et sa rotation ; le flux selfie tient compte du miroir d'aperçu. Une scène pauvre en contours ou ambiguë ne produit pas de recommandation fiable.
+
+Cette méthode est une comparaison géométrique de contours (distance de Chamfer et recherche de translations/échelles) et non une reconnaissance certaine du sujet. Le pourcentage indique la correspondance estimée à la position actuelle, pas une probabilité ni une mesure physique. Les écarts importants, les changements de perspective, la rotation ou les arrière-plans complexes peuvent rendre le résultat ambigu. L'indicateur ne déclenche pas automatiquement la photo.
+
+L'assistance est facultative, sans nouvelle dépendance IA et sans transfert d'image. Elle cesse de traiter les images pendant une capture, un alignement manuel, un dialogue, une mise en arrière-plan ou lorsque la référence est masquée. Les indications ne sont jamais intégrées dans les médias capturés.

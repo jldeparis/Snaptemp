@@ -1,0 +1,80 @@
+/* Low-resolution contour matching for local, advisory camera framing. */
+(function(root){
+  'use strict';
+  function sample(binary,w,h,limit=360){
+    const hits=[];for(let i=0;i<binary.length;i++)if(binary[i])hits.push(i);
+    const count=Math.min(limit,hits.length),points=[];
+    for(let i=0;i<count;i++){const p=hits[Math.floor(i*hits.length/count)];points.push({x:p%w,y:Math.floor(p/w)});}
+    return points;
+  }
+  function alphaMap(rgba,w,h){const mask=new Uint8Array(w*h);for(let i=0;i<mask.length;i++)mask[i]=rgba[4*i+3]>=12?1:0;return mask;}
+  function edgeMap(edges,w,h){
+    let max=0;for(const value of edges)max=Math.max(max,value);
+    const threshold=Math.max(16,Math.min(48,max*.24)),map=new Uint8Array(w*h);
+    for(let i=0;i<map.length;i++)map[i]=edges[i]>=threshold?1:0;
+    return map;
+  }
+  function distanceField(map,w,h){
+    const d=new Uint16Array(w*h);d.fill(30000);for(let i=0;i<d.length;i++)if(map[i])d[i]=0;
+    for(let y=0;y<h;y++)for(let x=0;x<w;x++){
+      const i=y*w+x;let v=d[i];
+      if(x)v=Math.min(v,d[i-1]+3);
+      if(y){v=Math.min(v,d[i-w]+3);if(x)v=Math.min(v,d[i-w-1]+4);if(x+1<w)v=Math.min(v,d[i-w+1]+4);}
+      d[i]=v;
+    }
+    for(let y=h-1;y>=0;y--)for(let x=w-1;x>=0;x--){
+      const i=y*w+x;let v=d[i];if(x+1<w)v=Math.min(v,d[i+1]+3);
+      if(y+1<h){v=Math.min(v,d[i+w]+3);if(x)v=Math.min(v,d[i+w-1]+4);if(x+1<w)v=Math.min(v,d[i+w+1]+4);}
+      d[i]=v;
+    }
+    return d;
+  }
+  function match(points,map,w,h){
+    if(w<16||h<16||!points||points.length<24||map.length!==w*h)return {reliable:false,reason:'reference'};
+    const count=map.reduce((n,v)=>n+!!v,0),density=count/(w*h);
+    if(count<24||density>.24)return {reliable:false,reason:'scene'};
+    const cx=points.reduce((s,p)=>s+p.x,0)/points.length,cy=points.reduce((s,p)=>s+p.y,0)/points.length;
+    const d=distanceField(map,w,h),long=Math.max(w,h),tolerance=Math.max(2.5,long*.022),radius=tolerance*3;
+    function evaluate(dx,dy,scale){
+      let sum=0;
+      for(const p of points){
+        const x=Math.round(cx+(p.x-cx)*scale+dx),y=Math.round(cy+(p.y-cy)*scale+dy);
+        if(x<0||x>=w||y<0||y>=h)continue;
+        sum+=Math.max(0,1-d[y*w+x]/radius);
+      }
+      return {dx,dy,scale,score:sum/points.length};
+    }
+    const current=evaluate(0,0,1),step=Math.max(3,Math.round(long*.04)),rx=Math.max(step,Math.round(w*.23)),ry=Math.max(step,Math.round(h*.23));
+    const coarse=[];let best=current;
+    for(const scale of [.72,.82,.92,1,1.1,1.2,1.3]){
+      for(let y=-Math.floor(ry/step)*step;y<=ry;y+=step)for(let x=-Math.floor(rx/step)*step;x<=rx;x+=step){
+        const candidate=evaluate(x,y,scale);coarse.push(candidate);if(candidate.score>best.score)best=candidate;
+      }
+    }
+    const seed=best,half=Math.max(1,Math.floor(step/2));
+    for(const scale of [seed.scale-.08,seed.scale-.04,seed.scale,seed.scale+.04,seed.scale+.08]){
+      if(scale<.65||scale>1.38)continue;
+      for(let y=-step;y<=step;y+=half)for(let x=-step;x<=step;x+=half){
+        const dx=seed.dx+x,dy=seed.dy+y;if(Math.abs(dx)>rx||Math.abs(dy)>ry)continue;
+        const candidate=evaluate(dx,dy,scale);if(candidate.score>best.score)best=candidate;
+      }
+    }
+    const separation=Math.max(5,long*.065);
+    const rival=coarse.filter(c=>Math.hypot(c.dx-best.dx,c.dy-best.dy)>separation||Math.abs(c.scale-best.scale)>=.17).reduce((max,c)=>Math.max(max,c.score),0);
+    const margin=best.score-rival;
+    const reliable=best.score>=.56&&margin>=(best.score>=.86?.035:.065);
+    return {reliable,reason:reliable?'ok':'ambiguous',score:Math.round(current.score*100),best:Math.round(best.score*100),margin,dx:best.dx,dy:best.dy,scale:best.scale,width:w,height:h};
+  }
+  function hint(result){
+    if(!result.reliable)return result.reason==='reference'?'Référence peu contrastée':result.reason==='scene'?'Contours de la scène insuffisants':'Repère ambigu — ajustez le cadrage';
+    const {dx,dy,scale,width,height,score}=result;
+    if(Math.abs(dx)/width>.04||Math.abs(dy)/height>.04){
+      if(Math.abs(dx)/width>=Math.abs(dy)/height)return dx>0?'Ramenez le sujet à gauche':'Ramenez le sujet à droite';
+      return dy>0?'Ramenez le sujet vers le haut':'Ramenez le sujet vers le bas';
+    }
+    if(scale<.90)return 'Rapprochez-vous du sujet';
+    if(scale>1.1)return 'Éloignez-vous du sujet';
+    return score>=75?'Cadrage proche':'Ajustez légèrement le cadrage';
+  }
+  const api={sample,alphaMap,edgeMap,distanceField,match,hint};root.SnapAlignment=api;if(typeof module!=='undefined')module.exports=api;
+})(globalThis);

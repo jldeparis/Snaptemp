@@ -24,7 +24,7 @@ const mime={'.html':'text/html; charset=utf-8','.js':'text/javascript; charset=u
     const context=await browser.newContext({viewport:{width:430,height:860},permissions:['camera'],acceptDownloads:true});
     const page=await context.newPage(),errors=[];
     page.on('pageerror',error=>errors.push(String(error)));
-    await page.goto(url+'?v=0.18.0');
+    await page.goto(url+'?v=0.19.0');
     await page.waitForFunction(()=>navigator.serviceWorker.controller!==null,{},{timeout:20000});
     await page.locator('#openSettings').click();
     await page.locator('#pwaSettings summary').click();
@@ -33,7 +33,7 @@ const mime={'.html':'text/html; charset=utf-8','.js':'text/javascript; charset=u
     assert.equal(manifest.display,'standalone');assert.equal(manifest.scope,'./');assert.equal(manifest.start_url,'./');
     for(const icon of manifest.icons){const b=await page.evaluate(async src=>(await (await fetch(src)).blob()).type,icon.src);assert.equal(b,'image/png');}
     const cache=await page.evaluate(async()=>{const name=(await caches.keys()).find(n=>n.startsWith('snaptempo-shell:'));return (await (await caches.open(name)).keys()).map(r=>r.url);});
-    assert.equal(cache.length,15);assert.ok(cache.every(x=>x.startsWith(url)&&!x.includes('karateoke')));
+    assert.equal(cache.length,16);assert.ok(cache.every(x=>x.startsWith(url)&&!x.includes('karateoke')));
     await page.locator('#captureDelay').selectOption('0');
     await page.locator('#gifDuration').selectOption('2');
     await page.locator('#gifSize').selectOption('240');

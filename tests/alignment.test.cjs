@@ -1,0 +1,47 @@
+const assert=require('node:assert/strict');
+const fs=require('node:fs');
+const vm=require('node:vm');
+const a=require('../alignment.js');
+const w=144,h=100;
+const vertices=[[36,25],[62,21],[70,38],[83,41],[79,66],[55,75],[41,62],[29,49],[36,25]];
+const p=[];
+for(let i=1;i<vertices.length;i++){
+  const [x,y]=vertices[i-1],[u,v]=vertices[i],n=Math.ceil(Math.hypot(u-x,v-y));
+  for(let j=0;j<n;j++)p.push({x:Math.round(x+(u-x)*j/n),y:Math.round(y+(v-y)*j/n)});
+}
+const cx=p.reduce((s,v)=>s+v.x,0)/p.length,cy=p.reduce((s,v)=>s+v.y,0)/p.length;
+function map(...poses){
+  const m=new Uint8Array(w*h);
+  for(const [dx,dy,k] of poses)for(const v of p){
+    const x=Math.round(cx+(v.x-cx)*k+dx),y=Math.round(cy+(v.y-cy)*k+dy);
+    if(x>=0&&x<w&&y>=0&&y<h)m[y*w+x]=1;
+  }
+  return m;
+}
+function result(...poses){return a.match(p,map(...poses),w,h);}
+const perfect=result([0,0,1]);assert.equal(perfect.reliable,true);assert.equal(perfect.score,100);assert.equal(a.hint(perfect),'Cadrage proche');
+const right=result([12,-6,1]);assert.equal(right.reliable,true);assert.ok(Math.abs(right.dx-12)<=3);assert.ok(Math.abs(right.dy+6)<=3);assert.equal(a.hint(right),'Ramenez le sujet à gauche');
+assert.equal(a.hint(result([-12,0,1])),'Ramenez le sujet à droite');
+assert.equal(a.hint(result([0,12,1])),'Ramenez le sujet vers le haut');
+assert.equal(a.hint(result([0,-12,1])),'Ramenez le sujet vers le bas');
+assert.equal(a.hint(result([0,0,.8])),'Rapprochez-vous du sujet');
+assert.equal(a.hint(result([0,0,1.2])),'Éloignez-vous du sujet');
+assert.equal(result([-24,0,1],[24,0,1]).reliable,false);
+assert.equal(a.match(p,new Uint8Array(w*h),w,h).reason,'scene');
+assert.equal(a.match(p,new Uint8Array(w*h).fill(1),w,h).reason,'scene');
+assert.equal(a.match([],map([0,0,1]),w,h).reason,'reference');
+assert.equal(a.sample(new Uint8Array(w*h).fill(1),w,h).length,360);
+assert.deepEqual([...a.alphaMap(Uint8Array.from([0,0,0,0,255,255,255,128]),2,1)],[0,1]);
+assert.equal(a.distanceField(map([0,0,1]),w,h)[p[0].y*w+p[0].x],0);
+// Verify that the optional guide releases its scheduled work when hidden.
+const html=fs.readFileSync(require('node:path').join(__dirname,'../index.html'),'utf8');
+const els=new Map();const $=id=>{if(!els.has(id))els.set(id,{classList:{toggle(){}},setAttribute(){},dataset:{}});return els.get(id);};
+let scheduled=0,cleared=0,dialog=false;
+const c={$,reference:{},referenceVisible:true,alignmentEnabled:true,alignmentTimer:null,alignmentTarget:{},busy:false,referenceAligning:false,hasSource:()=>true,document:{visibilityState:'visible',querySelector:()=>dialog?{}:null},setTimeout:()=>++scheduled,clearTimeout:()=>cleared++};
+vm.createContext(c);vm.runInContext(html.slice(html.indexOf('function stopAlignmentTimer()'),html.indexOf('function syncReferencePreview()')),c);
+c.refreshAlignmentGuide();assert.equal(c.alignmentTimer,1);
+c.busy=true;c.alignmentTick();assert.equal($('alignmentFeedback').hidden,true);assert.equal(c.alignmentTimer,2);
+c.busy=false;dialog=true;assert.equal(c.alignmentActive(),false);
+dialog=false;c.document.visibilityState='hidden';c.refreshAlignmentGuide();assert.equal(c.alignmentTimer,null);assert.equal(c.alignmentTarget,null);assert.equal(cleared,1);
+c.document.visibilityState='visible';c.alignmentEnabled=false;c.refreshAlignmentGuide();assert.equal(c.alignmentTimer,null);
+console.log('PASS: alignment translation, scale, ambiguity, edge masks and lifecycle');
