@@ -196,6 +196,14 @@
 .app header .top-overlay .flip{width:auto;min-width:64px;height:44px;padding:0 9px;font-size:13px;font-weight:650;white-space:nowrap}
 .app header .top-overlay .ref-toggle{font-size:13px}
 .app header .top-overlay button{flex-shrink:0}
+#cameraZoomStops{display:flex;gap:4px;flex-wrap:wrap;margin:2px 0 8px}
+#cameraZoomStops button{min-height:36px;padding:5px 9px;font-size:13px}
+#cameraZoomStops button.active{border-color:var(--accent);color:var(--accent)}
+#extendedZoom{width:100%;margin:4px 0;min-height:42px}
+#cameraInfo{margin:8px 0 0;font-size:13px}
+#cameraInfo summary{cursor:pointer;padding:8px 0;color:var(--muted)}
+#cameraInfo pre{font-size:11px;white-space:pre-wrap;overflow-wrap:anywhere;user-select:text;margin:6px 0}
+#copyCameraInfo{min-height:40px}
 </style>
 </head>
 <body>
@@ -220,7 +228,10 @@
 <label>Objectif<select id="cameraDevice" aria-label="Objectif disponible"></select></label>
 <p id="cameraDeviceHint" hidden></p>
 <label id="cameraZoomRow" hidden>Zoom <output id="cameraZoomValue">1×</output><input id="cameraZoom" type="range" min="1" max="1" step="0.1" value="1"></label>
+<div id="cameraZoomStops" hidden role="group" aria-label="Niveaux de zoom disponibles"></div>
+<button id="extendedZoom" class="secondary">Autoriser le zoom étendu</button>
 <p id="cameraPickerStatus" role="status" hidden></p>
+<details id="cameraInfo"><summary>Diagnostic des caméras</summary><pre id="cameraInfoText"></pre><button id="copyCameraInfo" class="secondary">Copier le diagnostic</button><p id="cameraInfoStatus" role="status" hidden></p></details>
 </dialog>
 <dialog id="settings"><div class="dialog-head"><h2>Réglages</h2><button data-close="settings" class="icon-button" aria-label="Fermer">×</button></div><label>Retardateur<select id="captureDelay"><option value="0">Sans délai</option><option value="3" selected>3 secondes</option><option value="5">5 secondes</option><option value="10">10 secondes</option></select></label><label>Durée du GIF<select id="gifDuration"><option value="2">2 secondes</option><option value="3" selected>3 secondes</option><option value="5">5 secondes</option></select></label><label>Images par seconde<select id="gifFps"><option value="4" selected>4 i/s</option><option value="6">6 i/s</option><option value="8">8 i/s</option></select></label><label>Taille maximale du GIF<select id="gifSize"><option value="240">240 px</option><option value="360" selected>360 px</option><option value="480">480 px</option></select></label><label class="check"><input type="checkbox" id="mirror" checked> Enregistrer les selfies en miroir</label><button id="openCameraSettings" class="secondary">Choisir la caméra</button><button id="openReferenceSettings" class="secondary">Photo de référence</button><button id="stopCamera" class="secondary">Désactiver la caméra</button></dialog>
 <dialog id="referenceEditor" class="empty" aria-labelledby="referenceTitle">
@@ -252,7 +263,7 @@
 <div id="subjectTools" hidden><p id="subjectHint" class="muted" role="status">Marquez le sujet, puis le fond si nécessaire.</p><button id="autoSubject" class="secondary">Proposition automatique</button><div class="subject-actions"><button id="markForeground" class="secondary active" aria-pressed="true">Sujet</button><button id="markBackground" class="secondary" aria-pressed="false">Fond</button><button id="clearSubject" class="secondary">Effacer</button></div></div>
 <button id="toggleSubjectGuide" class="primary">Délimiter le sujet</button>
 </div><details id="adjustments" class="adjustments"><summary>Ajuster l’effet</summary><label class="fx-row">Intensité<input id="effectAmount" type="range" min="0" max="100" value="75"><output id="effectValue">75 %</output></label><label class="fx-row">Second effet<select id="secondLook"></select></label><label class="fx-row">Intensité second effet<input id="secondAmount" type="range" min="0" max="100" value="45"><output id="secondValue">45 %</output></label><label id="motionAdjust" class="fx-row" hidden>Intensité animation<input id="motionAmount" type="range" min="0" max="100" value="75"><output id="motionValue">75 %</output></label><label class="fx-row">Texture<select id="effectTexture"></select></label><label class="fx-row">Intensité texture<input id="textureAmount" type="range" min="0" max="100" value="45"><output id="textureValue">45 %</output></label></details></div><p id="previewStatus" role="status" class="muted" hidden></p><div class="preview-actions"><button id="download" class="primary">Enregistrer</button><button id="share" class="secondary">Partager</button><button id="delete" class="danger">Supprimer</button></div></dialog>
-<dialog id="diagnosticDialog"><div class="dialog-head"><h2>Diagnostic caméra</h2><button data-close="diagnosticDialog" class="icon-button" aria-label="Fermer">×</button></div><p id="diagnosticAdvice" class="muted"></p><pre id="diagnosticReport" style="white-space:pre-wrap;overflow-wrap:anywhere;line-height:1.55;font-size:13px;background:#101114;padding:12px;border-radius:10px"></pre><button id="copyDiagnostic" class="primary">Copier le diagnostic</button><p id="copyStatus" class="muted" role="status"></p></dialog><script src="effects.js?v=0.8.0"></script><script src="subject.js?v=0.8.0"></script><script src="reference.js?v=0.11.0"></script><script src="camera.js?v=0.13.0"></script><script>/* A dependency-free GIF89a writer using a 256-color RGB332 palette. */
+<dialog id="diagnosticDialog"><div class="dialog-head"><h2>Diagnostic caméra</h2><button data-close="diagnosticDialog" class="icon-button" aria-label="Fermer">×</button></div><p id="diagnosticAdvice" class="muted"></p><pre id="diagnosticReport" style="white-space:pre-wrap;overflow-wrap:anywhere;line-height:1.55;font-size:13px;background:#101114;padding:12px;border-radius:10px"></pre><button id="copyDiagnostic" class="primary">Copier le diagnostic</button><p id="copyStatus" class="muted" role="status"></p></dialog><script src="effects.js?v=0.8.0"></script><script src="subject.js?v=0.8.0"></script><script src="reference.js?v=0.11.0"></script><script src="camera.js?v=0.14.0"></script><script>/* A dependency-free GIF89a writer using a 256-color RGB332 palette. */
 (function(root){
   'use strict';
   class GifEncoder {
@@ -310,7 +321,10 @@ function refresh(){
 // Device IDs are stored locally, separately from capture preferences.
 let cameraPrefs=SnapCamera.readPrefs(null);
 try{cameraPrefs=SnapCamera.readPrefs(JSON.parse(localStorage.getItem('snaptempo-camera-prefs')||'null'));}catch{}
-let cameraDevices=[],cameraDeviceId='',cameraEpoch=0,zoomRevision=0,zoomChain=Promise.resolve(),cameraListRevision=0;
+let cameraDevices=[],cameraRawDevices=[],cameraDeviceId='',cameraEpoch=0,zoomRevision=0,zoomChain=Promise.resolve(),cameraListRevision=0,extendedZoomActive=false,zoomPermission='non vérifiée';
+function supportsExtendedZoom(){try{return !!navigator.mediaDevices?.getSupportedConstraints?.().zoom;}catch{return false;}}
+function updateCameraInfo(){const track=stream?.getVideoTracks()[0];$('cameraInfoText').textContent=SnapCamera.diagnostic(cameraRawDevices,track,supportsExtendedZoom(),zoomPermission);}
+async function readZoomPermission(){try{if(!supportsExtendedZoom())throw new Error('Unsupported');const p=await navigator.permissions.query({name:'camera',panTiltZoom:true});zoomPermission=({granted:'accordée',denied:'refusée',prompt:'à demander'})[p.state]||'non vérifiée';}catch{zoomPermission='non vérifiée';}updateCameraInfo();}
 function saveCameraPrefs(){try{localStorage.setItem('snaptempo-camera-prefs',JSON.stringify(cameraPrefs));}catch{}}
 function pickerStatus(message){$('cameraPickerStatus').textContent=message;$('cameraPickerStatus').hidden=!message;}
 function refreshCameraControls(){
@@ -320,41 +334,48 @@ function refreshCameraControls(){
     const b=$(id),selected=!!stream&&facing===target;b.disabled=blocked;b.classList.toggle('active',selected);b.setAttribute('aria-pressed',String(selected));
   }
   $('cameraZoomRow').hidden=!range;$('cameraZoom').disabled=blocked||!range;
+  $('extendedZoom').hidden=!supportsExtendedZoom();$('extendedZoom').disabled=blocked||!stream;
+  $('extendedZoom').textContent=extendedZoomActive?'Réessayer le zoom étendu':'Autoriser le zoom étendu';
+  const stops=$('cameraZoomStops');stops.hidden=!range;stops.replaceChildren();
+  if(range)for(const value of SnapCamera.zoomStops(range)){
+    const b=document.createElement('button');b.type='button';b.className='secondary'+(Math.abs(range.value-value)<.03?' active':'');b.textContent=value+'×';b.disabled=blocked;b.onclick=()=>applyCameraZoom(value);stops.append(b);
+  }
   if(range){
     const input=$('cameraZoom');input.min=range.min;input.max=range.max;input.step=range.step;input.value=range.value;
     $('cameraZoomValue').textContent=Number(range.value.toFixed(2))+'×';
   }
+  updateCameraInfo();
 }
 async function scanCameras(){
   const revision=++cameraListRevision;
-  let found=[];
-  try{found=SnapCamera.devices(await navigator.mediaDevices.enumerateDevices());}catch{}
+  let found=[],raw=[];
+  try{raw=await navigator.mediaDevices.enumerateDevices();found=SnapCamera.devices(raw);}catch{}
   if(revision!==cameraListRevision)return;
-  cameraDevices=found;
+  cameraDevices=found;cameraRawDevices=raw;
   const select=$('cameraDevice');select.replaceChildren();
   if(!found.length){const option=document.createElement('option');option.textContent='Caméra actuelle';option.value='';select.append(option);}
   for(const d of found){const option=document.createElement('option');option.value=d.id;option.textContent=d.label;select.append(option);}
   if(cameraDeviceId&&found.some(d=>d.id===cameraDeviceId))select.value=cameraDeviceId;
   else if(found.length){const option=document.createElement('option');option.value='';option.textContent='Caméra actuelle (non identifiée)';select.prepend(option);select.value='';}
-  $('cameraDeviceHint').hidden=found.length>1;
-  $('cameraDeviceHint').textContent=found.length===1?'Un seul objectif exposé par le navigateur.':'Liste indisponible : utilisez Avant / Arrière.';
+  $('cameraDeviceHint').hidden=false;
+  $('cameraDeviceHint').textContent=found.length?found.length+' caméra'+(found.length>1?'s':'')+' sélectionnable'+(found.length>1?'s':'')+' via Chrome.':'Liste indisponible : utilisez Avant / Arrière.';
   refreshCameraControls();
 }
 function releaseCamera(){
   cameraEpoch++;zoomRevision++;zoomChain=Promise.resolve();cameraListRevision++;demo=false;cancelAnimationFrame(raf);demoCanvas.hidden=true;
   const old=stream;stream=null;if(old)old.getTracks().forEach(t=>t.stop());
-  cameraDeviceId='';video.srcObject=null;video.classList.remove('active');$('placeholder').hidden=false;updateReferenceOverlay();
+  cameraDeviceId='';extendedZoomActive=false;video.srcObject=null;video.classList.remove('active');$('placeholder').hidden=false;updateReferenceOverlay();
 }
-async function openCamera(target,id='',allowFallback=false){
+async function openCamera(target,id='',allowFallback=false,requestZoom=false){
   if(starting||busy)return false;
   starting=true;lastCameraError=null;refresh();releaseCamera();const epoch=cameraEpoch;status('Ouverture de la caméra…');
   try{
     if(!window.isSecureContext||!navigator.mediaDevices?.getUserMedia)throw new Error('SECURE');
     let acquired;
-    try{acquired=await navigator.mediaDevices.getUserMedia(SnapCamera.constraints(target,id));}
-    catch(e){if(!id||!allowFallback||!['NotFoundError','OverconstrainedError'].includes(e.name))throw e;id='';acquired=await navigator.mediaDevices.getUserMedia(SnapCamera.constraints(target,''));}
+    try{acquired=await navigator.mediaDevices.getUserMedia(SnapCamera.constraints(target,id,requestZoom));}
+    catch(e){if(!id||!allowFallback||!['NotFoundError','OverconstrainedError'].includes(e.name))throw e;id='';acquired=await navigator.mediaDevices.getUserMedia(SnapCamera.constraints(target,'',requestZoom));}
     if(epoch!==cameraEpoch){acquired.getTracks().forEach(t=>t.stop());return false;}
-    stream=acquired;const track=stream.getVideoTracks()[0],settings=track.getSettings();
+    stream=acquired;extendedZoomActive=requestZoom;const track=stream.getVideoTracks()[0],settings=track.getSettings();
     cameraDeviceId=settings.deviceId||id||'';facing=SnapCamera.facing(settings,track.label,target);
     track.addEventListener('ended',()=>{if(stream!==acquired)return;token++;releaseCamera();status('Caméra déconnectée');refresh();});
     video.srcObject=stream;await video.play();if(epoch!==cameraEpoch)return false;if(!video.videoWidth)throw new Error('NOT_READY');
@@ -373,9 +394,10 @@ function startPreferredCamera(){
 async function chooseCamera(target,id='',allowFallback=false){
   if(starting||busy)return false;
   const previous={id:cameraDeviceId,facing,wasActive:!!stream};pickerStatus('Changement de caméra…');
-  const ok=await openCamera(target,id,allowFallback);
-  if(ok){if(prefs.mode!=='gif'){prefs.mode=facing==='user'?'selfie':'photo';savePrefs();}refresh();pickerStatus('');return true;}
-  if(previous.wasActive&&document.visibilityState!=='hidden'){const recovered=await openCamera(previous.facing,previous.id,true);if(recovered&&prefs.mode!=='gif'){prefs.mode=facing==='user'?'selfie':'photo';savePrefs();refresh();}pickerStatus(recovered?'Objectif indisponible. Caméra précédente rétablie.':'Objectif indisponible. Réessayez.');}
+  const requestZoom=extendedZoomActive;let ok=await openCamera(target,id,allowFallback,requestZoom),normalFallback=false;
+  if(!ok&&requestZoom&&document.visibilityState!=='hidden'){ok=await openCamera(target,id,allowFallback,false);normalFallback=ok;}
+  if(ok){if(prefs.mode!=='gif'){prefs.mode=facing==='user'?'selfie':'photo';savePrefs();}refresh();pickerStatus(normalFallback?'Zoom étendu indisponible sur cet objectif.':'');return true;}
+  if(previous.wasActive&&document.visibilityState!=='hidden'){extendedZoomActive=false;const recovered=await openCamera(previous.facing,previous.id,true);if(recovered&&prefs.mode!=='gif'){prefs.mode=facing==='user'?'selfie':'photo';savePrefs();refresh();}pickerStatus(recovered?'Objectif indisponible. Caméra précédente rétablie.':'Objectif indisponible. Réessayez.');}
   else pickerStatus('Objectif indisponible. Réessayez.');
   return false;
 }
@@ -384,6 +406,24 @@ async function openCameraPicker(){
   if($('settings').open)$('settings').close();
   pickerStatus('');$('cameraPicker').showModal();refreshCameraControls();await scanCameras();
   if(!stream)pickerStatus('Choisissez Avant ou Arrière pour activer la caméra.');
+  await readZoomPermission();
+}
+async function enableExtendedZoom(){
+  if(!stream||starting||busy||!supportsExtendedZoom())return false;
+  const previous={id:cameraDeviceId,facing};pickerStatus('Demande du zoom étendu…');
+  const ok=await openCamera(previous.facing,previous.id,false,true);
+  extendedZoomActive=ok;
+  if(ok){await readZoomPermission();refreshCameraControls();pickerStatus(SnapCamera.zoomRange(stream?.getVideoTracks()[0])?'Zoom étendu disponible.':'Chrome n’expose pas de plage de zoom sur cette caméra.');return true;}
+  if(document.visibilityState!=='hidden'){
+    const restored=await openCamera(previous.facing,previous.id,true,false);
+    await readZoomPermission();refreshCameraControls();pickerStatus(restored?'Zoom étendu indisponible ou refusé. Caméra normale rétablie.':'Zoom étendu indisponible. Réactivez la caméra.');
+  }
+  return false;
+}
+async function copyCameraDiagnostic(){
+  await scanCameras();await readZoomPermission();const text=$('cameraInfoText').textContent;
+  try{await navigator.clipboard.writeText(text);$('cameraInfoStatus').textContent='Diagnostic copié.';}catch{$('cameraInfoStatus').textContent='Sélectionnez le texte pour le copier.';}
+  $('cameraInfoStatus').hidden=false;
 }
 function applyCameraZoom(value){
   const track=stream?.getVideoTracks()[0],range=SnapCamera.zoomRange(track);
@@ -641,6 +681,7 @@ $('flipCamera').onclick=openCameraPicker;$('openCameraSettings').onclick=openCam
 $('cameraFront').onclick=()=>chooseCamera('user',preferredCamera('user'),true);
 $('cameraRear').onclick=()=>chooseCamera('environment',preferredCamera('environment'),true);
 $('cameraDevice').onchange=e=>{const id=e.target.value;if(id&&id!==cameraDeviceId)chooseCamera(facing,id,false);};
+$('extendedZoom').onclick=enableExtendedZoom;$('copyCameraInfo').onclick=copyCameraDiagnostic;
 $('cameraZoom').oninput=e=>applyCameraZoom(e.target.value);
 $('cameraZoom').onchange=e=>applyCameraZoom(e.target.value);
 navigator.mediaDevices?.addEventListener?.('devicechange',()=>{if(stream)scanCameras();});

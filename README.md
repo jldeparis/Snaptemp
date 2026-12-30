@@ -1,4 +1,4 @@
-# SnapTempo 0.13.1
+# SnapTempo 0.14.0
 
 Application de capture mobile en HTML et JavaScript : photos, selfies, GIF animés, retardateur, galerie d'effets après capture et retouche non destructive. Interface adaptative portrait/paysage. Traitements effectués sur l'appareil, sans transmission des captures au serveur.
 
@@ -86,3 +86,7 @@ Le zoom natif est proposé uniquement si la caméra expose une plage de zoom exp
 ## Correction 0.13.1
 
 Les trois commandes Réf., Caméra et Réglages sont regroupées dans le même en-tête, sans chevauchement avec le logo. Caméra est accessible avant activation ; un accès alternatif est disponible dans les réglages.
+
+## Nouveauté 0.14.0 — Zoom étendu et diagnostic
+
+Dans Caméra, le bouton **Autoriser le zoom étendu** demande au navigateur la capacité de zoom via `getUserMedia({video:{zoom:true,...}})` sur la caméra sélectionnée. L'autorisation est facultative ; si elle échoue, l'application tente de rétablir le flux précédent sans cette contrainte. Les niveaux de zoom proposés correspondent uniquement à la plage déclarée par la caméra (aucune promesse de basculement optique). Le diagnostic affiche les entrées vidéo déclarées, les caméras sélectionnables, les entrées sans identifiant, la résolution et la plage de zoom ; il peut être copié manuellement, sans transmettre de données. Le nombre d'objectifs physiques peut rester supérieur au nombre d'entrées vidéo exposées par Chrome. Les identifiants de périphérique ne figurent pas dans le diagnostic.
