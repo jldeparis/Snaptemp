@@ -24,7 +24,7 @@ const mime={'.html':'text/html; charset=utf-8','.js':'text/javascript; charset=u
     const context=await browser.newContext({viewport:{width:430,height:860},permissions:['camera'],acceptDownloads:true});
     const page=await context.newPage(),errors=[];
     page.on('pageerror',error=>errors.push(String(error)));
-    await page.goto(url+'?v=0.25.1');
+    await page.goto(url+'?v=0.26.0');
     await page.waitForFunction(()=>navigator.serviceWorker.controller!==null,{},{timeout:20000});
     await page.locator('#openSettings').click();
     await page.locator('#pwaSettings summary').click();

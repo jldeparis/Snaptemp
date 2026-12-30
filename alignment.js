@@ -34,6 +34,16 @@
     return points;
   }
   function alphaMap(rgba,w,h){const mask=new Uint8Array(w*h);for(let i=0;i<mask.length;i++)mask[i]=rgba[4*i+3]>=12?1:0;return mask;}
+  // Max-pool alpha instead of averaging: thin visible strokes survive reduction.
+  function reduceAlpha(rgba,sw,sh,w,h){
+    const map=new Uint8Array(w*h);
+    if(!sw||!sh||!w||!h||rgba.length!==sw*sh*4)return map;
+    for(let y=0;y<sh;y++){
+      const row=Math.min(h-1,Math.floor(y*h/sh))*w;
+      for(let x=0;x<sw;x++)if(rgba[(y*sw+x)*4+3]>=12)map[row+Math.min(w-1,Math.floor(x*w/sw))]=1;
+    }
+    return map;
+  }
   function edgeMap(edges,w,h){
     let max=0;for(const value of edges)max=Math.max(max,value);
     const threshold=Math.max(16,Math.min(48,max*.24)),map=new Uint8Array(w*h);
@@ -77,7 +87,7 @@
     const spatial=Float32Array.from(distance,d=>Math.max(0,1-d*factor/radius));
     return {width,height,factor,spatial,fields};
   }
-  function match(points,map,w,h,allowDeformation=false){
+  function match(points,map,w,h,allowDeformation=false,shape=false){
     if(w<16||h<16||!points||points.length<12||map.length!==w*h)return {reliable:false,reason:'reference'};
     if(!map.some(Boolean))return {reliable:false,reason:'scene',detail:'weak'};
     const unique=[...new Map(points.filter(p=>Number.isFinite(p.x)&&Number.isFinite(p.y)&&p.x>=0&&p.x<w&&p.y>=0&&p.y<h).map(p=>[Math.round(p.y)*w+Math.round(p.x),{x:Math.min(w-1,Math.round(p.x)),y:Math.min(h-1,Math.round(p.y)),orientation:p.orientation}])).values()];
@@ -92,7 +102,7 @@
     if(cells.size<4)return {reliable:false,reason:'reference'};
     const groups=[...cells.values()],weighted=groups.flatMap(g=>g.map(p=>({...p,weight:1/(groups.length*g.length)})));
     const cx=weighted.reduce((s,p)=>s+p.x*p.weight,0),cy=weighted.reduce((s,p)=>s+p.y*p.weight,0);
-    const long=Math.max(w,h),tolerance=Math.max(2.5,long*.022),radius=tolerance*3;
+    const long=Math.max(w,h),strictTolerance=Math.max(2.5,long*.022),tolerance=shape?Math.max(strictTolerance,long*.045):strictTolerance,radius=tolerance*3;
     if(!distanceField(map,w,h).some(v=>v>radius*1.5))return {reliable:false,reason:'scene',detail:'dense'};
     const angles=orientations(map,w,h),fine=searchLevel(map,angles,w,h,1,tolerance),coarse=searchLevel(map,angles,w,h,2,tolerance);
     function offsets(level,scale,angle){
@@ -149,8 +159,38 @@
     const separation=Math.max(5,long*.065);
     const rival=refined.filter(c=>Math.hypot(c.dx-best.dx,c.dy-best.dy)>separation||Math.abs(c.scale-best.scale)>=.17||Math.abs(c.angle-best.angle)>=24).reduce((max,c)=>Math.max(max,c.score),0);
     const margin=best.score-rival;
-    const reliable=best.score>=.56&&margin>=(best.score>=.86?.035:.065);
-    const result={method:'directional',reliable,reason:reliable?'ok':'ambiguous',score:Math.round(current.score*100),best:Math.round(best.score*100),margin,dx:best.dx,dy:best.dy,scale:best.scale,angle:best.angle,width:w,height:h};
+    // Independently verify spatial support in both directions. Each occupied
+    // cell contributes equally, so extra dense contour regions cannot dominate.
+    const livePoints=shape?sample(map,w,h):null;
+    function reverseSupport(offset,dx,dy,limit){
+      const projected=new Uint8Array(w*h);
+      for(const p of offset){
+        const x=Math.round(p.x+dx),y=Math.round(p.y+dy);
+        if(x>=0&&x<w&&y>=0&&y<h)projected[y*w+x]=1;
+      }
+      const d=distanceField(projected,w,h),regions=new Map();
+      for(const p of livePoints){
+        const k=Math.floor(p.x/size)+','+Math.floor(p.y/size),r=regions.get(k)||[0,0];
+        r[0]+=d[p.y*w+p.x]<=limit*3?1:0;r[1]++;regions.set(k,r);
+      }
+      return regions.size?[...regions.values()].reduce((v,[hit,total])=>v+hit/total,0)/regions.size:0;
+    }
+    function forwardSupport(offset,dx,dy,limit){
+      let support=0;
+      const d=distanceField(map,w,h);
+      for(const p of offset){
+        const x=Math.round(p.x+dx),y=Math.round(p.y+dy);
+        if(x>=0&&x<w&&y>=0&&y<h&&d[y*w+x]<=limit*3)support+=p.weight;
+      }
+      return support;
+    }
+    const identityOffset=offsets(fine,1,0),bestOffset=offsets(fine,best.scale,best.angle);
+    const coverage=shape?Math.min(forwardSupport(bestOffset,best.dx,best.dy,tolerance),reverseSupport(bestOffset,best.dx,best.dy,tolerance)):1;
+    const strictLevel=shape?searchLevel(map,angles,w,h,1,strictTolerance):fine;
+    const strictCurrent=shape?evaluate(strictLevel,offsets(strictLevel,1,0),0,0,1,0):current;
+    const identityCoverage=shape?Math.min(forwardSupport(identityOffset,0,0,strictTolerance),reverseSupport(identityOffset,0,0,strictTolerance)):1;
+    const reliable=best.score>=.56&&margin>=(best.score>=.86?.035:.065)&&coverage>=.60;
+    const result={method:'directional',reliable,reason:reliable?'ok':'ambiguous',score:Math.round(strictCurrent.score*100),best:Math.round(best.score*100),margin,dx:best.dx,dy:best.dy,scale:best.scale,angle:best.angle,width:w,height:h,...(shape?{coverage,autoEvidence:identityCoverage>=.82}: {})};
     if(!allowDeformation||best.score<.36||best.score>=.94)return result;
     // A bounded affine refinement can recover an elliptical image deformation
     // when an isotropic search or independent projective registration is insufficient.
@@ -207,7 +247,7 @@
       if(Math.abs(dx)>rx||Math.abs(dy)>ry||Math.hypot(dx-q.dx,dy-q.dy)<=separation)continue;
       alternative=Math.max(alternative,evaluate(fine,exactOffset,dx,dy,q.scale,q.angle).score);
     }
-    if(q.score-alternative<.06)return result;
+    if(q.score-alternative<.06||shape&&Math.min(forwardSupport(exactOffset,q.dx,q.dy,tolerance),reverseSupport(exactOffset,q.dx,q.dy,tolerance))<.60)return result;
     const [a,b,c,d]=q.matrix,outline=Array.from({length:49},(_,i)=>{const t=i/48*Math.PI*2;return {x:a*Math.cos(t)+b*Math.sin(t),y:c*Math.cos(t)+d*Math.sin(t)};});
     // The affine search is centered on the spatially balanced reference points;
     // express the resulting translation at the center of the displayed frame.
@@ -252,7 +292,7 @@
     return {kind:'unknown',glyph:'',label:'Contours différents de la référence'};
   }
   // Coordinates use the actual displayed camera frame and the measured image offset.
-  function evidenceReady(result){return result?.method==='perspective'?Number.isFinite(result.confidence)&&result.confidence>=.72:Number.isFinite(result?.margin)&&result.margin>=.065;}
+  function evidenceReady(result){return result?.autoEvidence!==false&&(result?.method==='perspective'?Number.isFinite(result.confidence)&&result.confidence>=.72:Number.isFinite(result?.margin)&&result.margin>=.065);}
   function rollReady(result){return result?.method!=='directional'||Number.isFinite(result.angle)&&Math.abs(result.angle)<=4;}
   function marker(result){
     if(!result?.reliable||![result.dx,result.dy,result.width,result.height,result.scale,result.score].every(Number.isFinite)||result.width<=0||result.height<=0)return null;
@@ -294,5 +334,5 @@
       return {state:'holding',progress};
     }
   }
-  const api={sample,alphaMap,edgeMap,distanceField,match,hint,guide,marker,sceneSignature,stableScene,AutoGate,orientations};root.SnapAlignment=api;if(typeof module!=='undefined')module.exports=api;
+  const api={sample,alphaMap,reduceAlpha,edgeMap,distanceField,match,hint,guide,marker,sceneSignature,stableScene,AutoGate,orientations};root.SnapAlignment=api;if(typeof module!=='undefined')module.exports=api;
 })(globalThis);

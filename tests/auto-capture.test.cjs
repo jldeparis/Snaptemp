@@ -56,4 +56,12 @@ assert.equal(captures,2);
 const visual={...match,method:'perspective',margin:undefined,confidence:.9};
 g=gate();for(const t of [0,500,1000,1500])assert.equal(observe(g,t,{result:visual}).state,t===1500?'fire':'holding');
 g=gate();for(const t of [0,500,1000,1500])assert.equal(observe(g,t,{result:{...visual,confidence:.4}}).state,'waiting');
+// Live contour observations cannot become fresh merely because the video keeps advancing.
+c.prefs.poseGuide=false;arm();let t0=clock+500;
+for(const t of [0,500,1000,1500]){
+  clock=t0+t;c.video.currentTime=clock/1000+1;
+  assert.equal(c.updateAutoCapture(match,rgba,144,100,false,{frame:c.video.currentTime,started:Date.now()-3000,scene}),false);
+}
+assert.equal(captures,2);c.clearAutoCapture();
+g=gate();for(const t of [0,500,1000,1500])assert.equal(observe(g,t,{result:{...match,autoEvidence:false}}).state,'waiting');
 console.log('PASS: fresh stable frames, motion rejection, timeout, immediate one-shot capture, context invalidation and manual cancellation');
