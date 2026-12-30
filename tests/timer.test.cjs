@@ -7,7 +7,7 @@ assert.ok(!controls.includes('Retardateur')&&!controls.includes('captureDelay'))
 assert.match(settings,/<select id="captureDelay">/);
 assert.deepEqual([...settings.match(/<select id="captureDelay">([\s\S]*?)<\/select>/)[1].matchAll(/value="(\d+)"/g)].map(m=>Number(m[1])),[0,3,5,10]);
 const prefsCode=html.slice(html.indexOf('const prefs='),html.indexOf('// Device IDs are stored locally'));
-const takeCode=html.slice(html.indexOf('async function take(){'),html.indexOf('function renderGallery(){'));
+const takeCode=html.slice(html.indexOf('async function take(immediate=false){'),html.indexOf('function renderGallery(){'));
 const handler=html.split('\n').find(l=>l.startsWith("for(const [id,key] of [['captureDelay','delay']"));
 function create(stored){
   const elements=new Map(),numbers=[],captures=[];let clock=0,saved=JSON.stringify(stored);
@@ -38,6 +38,12 @@ function create(stored){
     assert.deepEqual(b.numbers,Array.from({length:delay},(_,i)=>delay-i));
     assert.deepEqual(b.captures.map(x=>x.mode),[mode]);
   }
+  const automatic=create({delay:5,sound:false});
+  vm.runInContext('demo=true;refresh()',automatic.ctx);
+  await vm.runInContext('take(true)',automatic.ctx);
+  assert.deepEqual(automatic.numbers,[]);
+  assert.equal(automatic.captures.length,1);
+  assert.equal(automatic.stored().delay,5);
   const canceled=create({delay:3,sound:false});vm.runInContext('demo=true;refresh()',canceled.ctx);
   const pending=vm.runInContext('take()',canceled.ctx);assert.equal(canceled.isCapturing(),true);
   vm.runInContext('cancel()',canceled.ctx);await pending;

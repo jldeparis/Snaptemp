@@ -76,5 +76,39 @@
     if(scale>1.1)return 'Éloignez-vous du sujet';
     return score>=75?'Cadrage proche':'Ajustez légèrement le cadrage';
   }
-  const api={sample,alphaMap,edgeMap,distanceField,match,hint};root.SnapAlignment=api;if(typeof module!=='undefined')module.exports=api;
+  // Conservative, one-shot gate based on fresh observations and scene stability.
+  function sceneSignature(rgba,w,h){
+    const signature=new Uint8Array(16*16);
+    for(let y=0;y<16;y++)for(let x=0;x<16;x++){
+      const i=(Math.min(h-1,Math.floor((y+.5)*h/16))*w+Math.min(w-1,Math.floor((x+.5)*w/16)))*4;
+      signature[y*16+x]=Math.round(.2126*rgba[i]+.7152*rgba[i+1]+.0722*rgba[i+2]);
+    }
+    return signature;
+  }
+  function stableScene(a,b){
+    if(!a||!b||a.length!==256||b.length!==256)return false;
+    let sum=0,changed=0;
+    for(let i=0;i<a.length;i++){const d=Math.abs(a[i]-b[i]);sum+=d;if(d>24)changed++;}
+    return sum/a.length<=8&&changed/a.length<=.08;
+  }
+  class AutoGate{
+    constructor(now){this.deadline=now+30000;this.lastFrame=null;this.reset();this.done=false;}
+    reset(){this.since=null;this.lastAt=null;this.firstScene=null;this.previousScene=null;this.count=0;}
+    observe({now,frame,result,scene}){
+      if(this.done)return {state:'spent',progress:0};
+      if(now>=this.deadline){this.done=true;return {state:'expired',progress:0};}
+      const fresh=Number.isFinite(frame)&&(this.lastFrame===null||frame>this.lastFrame);
+      this.lastFrame=Number.isFinite(frame)?frame:null;
+      const good=fresh&&result?.reliable&&result.score>=82&&result.margin>=.065&&Math.abs(result.dx)/result.width<=.03&&Math.abs(result.dy)/result.height<=.03&&Math.abs(result.scale-1)<=.08&&scene?.length===256;
+      if(!good){this.reset();return {state:'waiting',progress:0};}
+      if(this.since===null||now<=this.lastAt||now-this.lastAt>1000||!stableScene(this.firstScene,scene)||!stableScene(this.previousScene,scene)){
+        this.reset();this.since=now;this.firstScene=scene.slice();
+      }
+      this.previousScene=scene.slice();this.lastAt=now;this.count++;
+      const progress=Math.min(1,(now-this.since)/1500,this.count/4);
+      if(progress>=1){this.done=true;return {state:'fire',progress:1};}
+      return {state:'holding',progress};
+    }
+  }
+  const api={sample,alphaMap,edgeMap,distanceField,match,hint,sceneSignature,stableScene,AutoGate};root.SnapAlignment=api;if(typeof module!=='undefined')module.exports=api;
 })(globalThis);

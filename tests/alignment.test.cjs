@@ -37,7 +37,7 @@ assert.equal(a.distanceField(map([0,0,1]),w,h)[p[0].y*w+p[0].x],0);
 const html=fs.readFileSync(require('node:path').join(__dirname,'../index.html'),'utf8');
 const els=new Map();const $=id=>{if(!els.has(id))els.set(id,{classList:{toggle(){}},setAttribute(){},dataset:{}});return els.get(id);};
 let scheduled=0,cleared=0,dialog=false;
-const c={$,reference:{},referenceVisible:true,alignmentEnabled:true,alignmentTimer:null,alignmentTarget:{},busy:false,referenceAligning:false,hasSource:()=>true,document:{visibilityState:'visible',querySelector:()=>dialog?{}:null},setTimeout:()=>++scheduled,clearTimeout:()=>cleared++};
+const c={$,reference:{},referenceVisible:true,alignmentEnabled:true,alignmentTimer:null,alignmentTarget:{},autoCapture:null,autoNotice:'',demo:false,stream:null,busy:false,referenceAligning:false,hasSource:()=>true,document:{visibilityState:'visible',querySelector:()=>dialog?{}:null},setTimeout:()=>++scheduled,clearTimeout:()=>cleared++};
 vm.createContext(c);vm.runInContext(html.slice(html.indexOf('function stopAlignmentTimer()'),html.indexOf('function syncReferencePreview()')),c);
 c.refreshAlignmentGuide();assert.equal(c.alignmentTimer,1);
 c.busy=true;c.alignmentTick();assert.equal($('alignmentFeedback').hidden,true);assert.equal(c.alignmentTimer,2);

@@ -134,3 +134,11 @@ Après chargement d'une référence, utilisez **Aide** dans les commandes de sup
 Cette méthode est une comparaison géométrique de contours (distance de Chamfer et recherche de translations/échelles) et non une reconnaissance certaine du sujet. Le pourcentage indique la correspondance estimée à la position actuelle, pas une probabilité ni une mesure physique. Les écarts importants, les changements de perspective, la rotation ou les arrière-plans complexes peuvent rendre le résultat ambigu. L'indicateur ne déclenche pas automatiquement la photo.
 
 L'assistance est facultative, sans nouvelle dépendance IA et sans transfert d'image. Elle cesse de traiter les images pendant une capture, un alignement manuel, un dialogue, une mise en arrière-plan ou lorsque la référence est masquée. Les indications ne sont jamais intégrées dans les médias capturés.
+
+## Nouveauté 0.20.0 — Déclenchement automatique sur référence
+
+En mode Photo ou Selfie, chargez et affichez une référence, puis appuyez sur **Auto** pour armer une seule prise. L'assistance s'active et une barre indique la stabilité. Le déclenchement intervient immédiatement lorsque quatre observations fraîches au minimum, sur au moins 1,5 seconde, indiquent un score d'au moins 82 %, un décalage d'au plus 3 % sur chaque axe, une échelle proche (±8 %), une correspondance non ambiguë et de faibles variations de luminance de la scène. Ces seuils sont des heuristiques, non une mesure certifiée de mise au point ou d'identité.
+
+Le mode Auto ne modifie pas le réglage du retardateur : il le contourne uniquement pour la prise automatique afin de conserver le cadrage détecté. Il reste désarmé après la capture, après 30 secondes sans résultat, en cas de changement de contexte (caméra, zoom, référence, mode, dialogue, arrière-plan) ou lorsque l'utilisateur l'annule. Aucune capture automatique en mode GIF ni en démonstration. La prise manuelle conserve son comportement. Le traitement reste entièrement local et fonctionne hors ligne avec le cache PWA disponible.
+
+Les seuils sont à valider sur téléphone et avec des scènes réelles ; la mesure de stabilité échantillonne les images et ne garantit ni l'absence de mouvement entre observations ni la netteté de la photo.
