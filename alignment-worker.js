@@ -1,6 +1,6 @@
 /* Local geometric registration. Camera data stays in worker memory. */
 'use strict';
-importScripts('alignment.js?v=0.27.2','perspective.js?v=0.27.2');
+importScripts('alignment.js?v=0.28.0','perspective.js?v=0.28.0');
 let prior=null,lastGlobal=-Infinity;
 self.onmessage=({data})=>{
   const started=performance.now(),{id,kind}=data;

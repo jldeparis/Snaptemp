@@ -1,4 +1,4 @@
-# SnapTempo 0.27.2
+# SnapTempo 0.28.0
 
 Application de capture mobile en HTML et JavaScript : photos, selfies, GIF animés, retardateur, galerie d'effets après capture et retouche non destructive. Interface adaptative portrait/paysage. Traitements effectués sur l'appareil, sans transmission des captures au serveur.
 
@@ -222,3 +222,11 @@ Le diagnostic du cadrage est accessible directement dans les réglages pendant l
 Le diagnostic sur Pixel (0.27.1) montre une erreur de clonage au départ du worker de perspective : le cache de référence contenait la source DOM. Le message envoyé est désormais limité aux descripteurs numériques et aux échantillons de vérification. Un test de régression applique le clonage structuré réel à ce message et vérifie que la source DOM et les métadonnées du cache ne sont pas transmises.
 
 Mesures sur le téléphone avant correction : Search global 161 ms, extraction IA 1383 ms, âge du résultat 1637 ms, cadence 0,7 Hz, score strict 57 %. La cadence est donc principalement limitée par la segmentation IA. Le seuil de fraîcheur et les conditions du déclenchement automatique sont inchangés. Pour comparer la latence sans IA, sélectionner le mode « Silhouette locale » dans les réglages de la référence. La réussite de la perspective sur cette scène réelle reste à vérifier.
+
+## Nouveauté 0.28.0 — Suivi hybride des silhouettes IA
+
+Le mode silhouette IA continue de produire périodiquement une segmentation réelle. Une seconde voie asynchrone suit la géométrie de cette silhouette dans les images intermédiaires, par correspondance de petites fenêtres texturées proches de sa frontière. Les correspondances sont vérifiées dans les deux sens, ambiguïtés et zones uniformes exclues, puis une transformation affine est estimée robustement (consensus spatial et résidu). Le suivi se rapporte toujours à l'image d'ancrage IA, pas à une chaîne de transformations accumulées. Une perte de support, une géométrie invalide, une ancre de plus de quatre secondes ou un résultat tardif suspend le suivi jusqu'à une nouvelle segmentation. Les réponses d'anciens contextes sont ignorées.
+
+Le contour rose est projeté dans le viseur et le Search utilise exactement le raster projeté réduit. Une image suivie porte l'heure de sa propre acquisition ainsi que celle de l'ancre IA. Elle fournit du guidage indicatif, jamais une preuve indépendante autorisant le déclenchement automatique. La perspective vérifiée conserve sa voie indépendante et ses conditions existantes ; une estimation incohérente avec les contours frais reste rejetée. Le diagnostic distingue la cadence IA, le flux optique, le Search et la perspective. Le rafraîchissement cible du suivi est de 5 à 10 Hz ; cette cadence et la qualité sur Pixel restent à mesurer.
+
+La PWA inclut les deux scripts de flux optique dans son cache. Aucun modèle supplémentaire, serveur ou transmission d'image n'est nécessaire.

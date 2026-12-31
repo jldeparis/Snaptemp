@@ -78,4 +78,11 @@ for(const t of [0,500,1000,1500]){
   assert.equal(c.updateAutoCapture(visual,null,144,100,true,{frame:c.video.currentTime,started:preArm,scene}),false);
 }
 assert.equal(captures,2);c.clearAutoCapture();
+// A current tracked contour is still not an independent mask observation.
+c.prefs.poseGuide=false;arm();
+for(const t of [0,500,1000,1500]){
+  clock+=500;c.video.currentTime+=.5;
+  assert.equal(c.updateAutoCapture(match,null,144,100,false,{frame:c.video.currentTime,started:Date.now(),scene,tracked:true}),false);
+}
+assert.equal(captures,2);c.clearAutoCapture();
 console.log('PASS: fresh stable frames, motion rejection, timeout, immediate one-shot capture, context invalidation and manual cancellation');
